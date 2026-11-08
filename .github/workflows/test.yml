@@ -20,7 +20,7 @@ jobs:
             django: '5.2'
           - python: '3.13'
             django: '6.0'
-            coverage: '--cov=kaleidoscope'
+            coverage: '--cov'
           - python: '3.14'
             django: '6.1'
     env:
@@ -34,12 +34,12 @@ jobs:
       - name: Install
         run: |
           uv venv --python ${{ matrix.python }} .venv
-          uv pip install --python .venv/bin/python -e ".[dev]" "django~=${{ matrix.django }}.0"
+          uv pip install --python .venv/bin/python -e . --group dev "django~=${{ matrix.django }}.0"
 
       - name: Lint
         run: |
           .venv/bin/python -m ruff check .
-          .venv/bin/ty check kaleidoscope
+          .venv/bin/ty check django_kaleidoscope kaleidoscope
 
       - name: Unit
         run: .venv/bin/python -m pytest ${{ matrix.coverage }}
@@ -62,9 +62,9 @@ jobs:
 
       - name: Install
         run: |
-          bun install --cwd kaleidoscope/ui --frozen-lockfile
+          bun install --cwd client --frozen-lockfile
           uv venv --python 3.13 .venv
-          uv pip install --python .venv/bin/python -e ".[dev]"
+          uv pip install --python .venv/bin/python -e . --group dev
 
       - name: Packaging
         run: .venv/bin/python -m pytest -m packaging
@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: kaleidoscope/ui
+        working-directory: client
     env:
       FUZZ_CASES: '500'
       SIMULATION_SEED_COUNT: '8'
@@ -98,7 +98,7 @@ jobs:
       - name: Bundle matches the source
         run: |
           bun run build
-          git diff --exit-code -- ../static
+          git diff --exit-code -- ../django_kaleidoscope/static
 
   e2e:
     name: End to end
@@ -111,7 +111,7 @@ jobs:
       - name: Install
         run: |
           uv venv --python 3.13 .venv
-          uv pip install --python .venv/bin/python -e ".[dev]"
+          uv pip install --python .venv/bin/python -e . --group dev
           .venv/bin/python -m playwright install --with-deps chromium
 
       - name: End to end

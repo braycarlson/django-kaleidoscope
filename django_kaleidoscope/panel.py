@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from django.http import HttpRequest, HttpResponse
 
-    from kaleidoscope.context import KaleidoscopeContext
+    from django_kaleidoscope.context import KaleidoscopeContext
 
 
 @dataclass(frozen=True, slots=True)

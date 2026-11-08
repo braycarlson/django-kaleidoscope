@@ -4,7 +4,7 @@ requires = ["setuptools>=77.0"]
 
 [project]
 name = "django-kaleidoscope"
-version = "0.0.12"
+version = "0.0.13"
 description = "A debug toolbar for Django."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -46,37 +46,39 @@ dependencies = [
     "sqlparse>=0.5",
 ]
 
-[project.optional-dependencies]
+[project.urls]
+Homepage = "https://github.com/braycarlson/django-kaleidoscope"
+Issues = "https://github.com/braycarlson/django-kaleidoscope/issues"
+Repository = "https://github.com/braycarlson/django-kaleidoscope"
+
+[dependency-groups]
 dev = [
     "hypothesis>=6.120",
     "playwright",
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "pytest-django>=4.9",
-    "pytest-playwright>=0.7",
+    "pytest-playwright[base-url]>=0.7",
     "pytest-xdist>=3.6",
     "ruff",
     "ty",
 ]
 
-[project.urls]
-Homepage = "https://github.com/braycarlson/kaleidoscope"
-Issues = "https://github.com/braycarlson/kaleidoscope/issues"
-Repository = "https://github.com/braycarlson/kaleidoscope"
-
 [tool.setuptools.packages.find]
-include = ["kaleidoscope*"]
-namespaces = false
+include = ["django_kaleidoscope*", "kaleidoscope"]
+exclude = ["*.__pycache__"]
 
 [tool.setuptools.package-data]
-kaleidoscope = ["static/kaleidoscope/**/*", "templates/*"]
+django_kaleidoscope = ["py.typed"]
+"django_kaleidoscope.static.kaleidoscope" = ["*.css", "*.js"]
+"django_kaleidoscope.templates.kaleidoscope" = ["*.html"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 django_debug_mode = "keep"
 addopts ="-m 'not e2e and not fuzz and not packaging and not simulation'"
 testpaths = ["tests"]
-norecursedirs = [".*", "build", "dist", "example", "kaleidoscope", "node_modules"]
+norecursedirs = [".*", "build", "client", "dist", "django_kaleidoscope", "example", "kaleidoscope", "node_modules"]
 markers = [
     "e2e: browser end-to-end tests against a live server",
     "fuzz: hypothesis fuzz tests; bound examples with FUZZ_CASES",
@@ -90,4 +92,4 @@ show_missing = true
 
 [tool.coverage.run]
 branch = true
-source = ["kaleidoscope"]
+source = ["django_kaleidoscope", "kaleidoscope"]

@@ -4,12 +4,12 @@ import asyncio
 
 from typing import TYPE_CHECKING, Any
 
-from kaleidoscope.panel import Panel, RequestHook, ResponseHook
+from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
 if TYPE_CHECKING:
     from django.http import HttpRequest, HttpResponse
 
-    from kaleidoscope.context import KaleidoscopeContext
+    from django_kaleidoscope.context import KaleidoscopeContext
 
 
 answers: dict[str, Any] = {}

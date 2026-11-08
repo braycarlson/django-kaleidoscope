@@ -9,16 +9,16 @@ from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseServerError
 from django.urls import Resolver404, get_resolver
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.injector import ResponseInjector
-from kaleidoscope.registry import PanelRegistry, panels_load
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX, Router
-from kaleidoscope.visibility import Visibility
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.injector import ResponseInjector
+from django_kaleidoscope.registry import PanelRegistry, panels_load
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX, Router
+from django_kaleidoscope.visibility import Visibility
 
 if TYPE_CHECKING:
     from typing import Callable
 
-    from kaleidoscope.panel import Panel
+    from django_kaleidoscope.panel import Panel
 
 
 STATUS_CLIENT_CLOSED_REQUEST = 499

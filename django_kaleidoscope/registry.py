@@ -10,26 +10,26 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.module_loading import import_string
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 
 if TYPE_CHECKING:
     from django.http import HttpResponse
 
 
 DEFAULT_PANELS = (
-    'kaleidoscope.panels.timer.TimerPanel',
-    'kaleidoscope.panels.versions.VersionsPanel',
-    'kaleidoscope.panels.request.RequestPanel',
-    'kaleidoscope.panels.queries.QueriesPanel',
-    'kaleidoscope.panels.templates.TemplatesPanel',
-    'kaleidoscope.panels.cache.CachePanel',
-    'kaleidoscope.panels.static_files.StaticFilesPanel',
-    'kaleidoscope.panels.signals.SignalsPanel',
-    'kaleidoscope.panels.settings.SettingsPanel',
-    'kaleidoscope.panels.memory.MemoryPanel',
-    'kaleidoscope.panels.profiling.ProfilingPanel',
-    'kaleidoscope.panels.line_profiling.LineProfilingPanel',
+    'django_kaleidoscope.panels.timer.TimerPanel',
+    'django_kaleidoscope.panels.versions.VersionsPanel',
+    'django_kaleidoscope.panels.request.RequestPanel',
+    'django_kaleidoscope.panels.queries.QueriesPanel',
+    'django_kaleidoscope.panels.templates.TemplatesPanel',
+    'django_kaleidoscope.panels.cache.CachePanel',
+    'django_kaleidoscope.panels.static_files.StaticFilesPanel',
+    'django_kaleidoscope.panels.signals.SignalsPanel',
+    'django_kaleidoscope.panels.settings.SettingsPanel',
+    'django_kaleidoscope.panels.memory.MemoryPanel',
+    'django_kaleidoscope.panels.profiling.ProfilingPanel',
+    'django_kaleidoscope.panels.line_profiling.LineProfilingPanel',
 )
 
 PANELS_MAX = 64

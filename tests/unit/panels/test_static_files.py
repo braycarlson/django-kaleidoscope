@@ -11,8 +11,8 @@ from django.contrib.staticfiles.finders import get_finder
 from django.http import StreamingHttpResponse
 from django.test import override_settings
 
-from kaleidoscope.panels import static_files
-from kaleidoscope.panels.static_files import (
+from django_kaleidoscope.panels import static_files
+from django_kaleidoscope.panels.static_files import (
     StaticFilesPanel,
     _html_text,
     _static_files_listed,

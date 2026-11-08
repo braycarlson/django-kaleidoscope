@@ -24,7 +24,7 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.auth',
     'django.contrib.staticfiles',
-    'kaleidoscope',
+    'django_kaleidoscope',
     'tests.testapp',
 ]
 
@@ -38,7 +38,7 @@ LOGGING = {
     'loggers': {'django.request': {'level': 'CRITICAL'}},
 }
 
-MIDDLEWARE = ['kaleidoscope.middleware.KaleidoscopeMiddleware']
+MIDDLEWARE = ['django_kaleidoscope.middleware.KaleidoscopeMiddleware']
 ROOT_URLCONF = 'tests.testapp.urls'
 SECRET_KEY = 'kaleidoscope-tests-secret-key'
 

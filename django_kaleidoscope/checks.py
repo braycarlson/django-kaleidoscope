@@ -5,11 +5,13 @@ from django.core import checks
 from django.middleware.gzip import GZipMiddleware
 from django.utils.module_loading import import_string
 
-from kaleidoscope.middleware import KaleidoscopeMiddleware
-from kaleidoscope.panel import Panel
-from kaleidoscope.registry import DEFAULT_PANELS, PANELS_MAX
+from django_kaleidoscope.middleware import KaleidoscopeMiddleware
+from django_kaleidoscope.panel import Panel
+from django_kaleidoscope.registry import DEFAULT_PANELS, PANELS_MAX
 
 
+ALIAS_NAME = 'kaleidoscope'
+INSTALLED_APPS_MAX = 256
 MIDDLEWARE_MAX = 256
 SETTING_SEQUENCE_TYPES = (list, tuple)
 
@@ -59,8 +61,8 @@ def check_middleware(
 
     if not kaleidoscope_indexes:
         warning = checks.Warning(
-            'kaleidoscope.middleware.KaleidoscopeMiddleware is missing from MIDDLEWARE.',
-            hint='Add kaleidoscope.middleware.KaleidoscopeMiddleware to MIDDLEWARE.',
+            'django_kaleidoscope.middleware.KaleidoscopeMiddleware is missing from MIDDLEWARE.',
+            hint='Add django_kaleidoscope.middleware.KaleidoscopeMiddleware to MIDDLEWARE.',
             id='kaleidoscope.W001',
         )
 
@@ -70,8 +72,12 @@ def check_middleware(
 
     if len(kaleidoscope_indexes) != 1:
         warning = checks.Warning(
-            'kaleidoscope.middleware.KaleidoscopeMiddleware occurs multiple times in MIDDLEWARE.',
-            hint='Load kaleidoscope.middleware.KaleidoscopeMiddleware only once in MIDDLEWARE.',
+            'django_kaleidoscope.middleware.KaleidoscopeMiddleware occurs multiple times '
+            'in MIDDLEWARE.',
+            hint=(
+                'Load django_kaleidoscope.middleware.KaleidoscopeMiddleware only once '
+                'in MIDDLEWARE.'
+            ),
             id='kaleidoscope.W002',
         )
 
@@ -84,10 +90,10 @@ def check_middleware(
 
     if kaleidoscope_indexes[0] < gzip_index:
         warning = checks.Warning(
-            'kaleidoscope.middleware.KaleidoscopeMiddleware occurs before '
+            'django_kaleidoscope.middleware.KaleidoscopeMiddleware occurs before '
             'django.middleware.gzip.GZipMiddleware in MIDDLEWARE.',
             hint=(
-                'Move kaleidoscope.middleware.KaleidoscopeMiddleware to after '
+                'Move django_kaleidoscope.middleware.KaleidoscopeMiddleware to after '
                 'django.middleware.gzip.GZipMiddleware in MIDDLEWARE.'
             ),
             id='kaleidoscope.W003',
@@ -147,6 +153,55 @@ def check_internal_ips(
     return errors
 
 
+def check_module_name(
+    app_configs: object,
+    **_kwargs: object,
+) -> list[checks.Warning]:
+    _ = app_configs
+
+    errors = []
+    callback = getattr(settings, 'KALEIDOSCOPE_SHOW_CALLBACK', None)
+    panel_paths = getattr(settings, 'KALEIDOSCOPE_PANELS', DEFAULT_PANELS)
+
+    setting_paths = (
+        ('INSTALLED_APPS', settings.INSTALLED_APPS, INSTALLED_APPS_MAX),
+        ('KALEIDOSCOPE_PANELS', panel_paths, PANELS_MAX),
+        ('KALEIDOSCOPE_SHOW_CALLBACK', [callback], 1),
+        ('MIDDLEWARE', settings.MIDDLEWARE, MIDDLEWARE_MAX),
+    )
+
+    for setting, paths, path_count_max in setting_paths:
+        if not isinstance(paths, SETTING_SEQUENCE_TYPES):
+            continue
+
+        aliased = []
+
+        for path in paths[:path_count_max]:
+            if not isinstance(path, str):
+                continue
+
+            if path.partition('.')[0] == ALIAS_NAME:
+                aliased.append(path)
+
+        if not aliased:
+            continue
+
+        names = ', '.join(repr(path) for path in aliased)
+
+        warning = checks.Warning(
+            f'{setting} names the old module kaleidoscope: {names}.',
+            hint=(
+                f'Rename kaleidoscope to django_kaleidoscope in {setting}. '
+                'The old name is an alias that a later release removes.'
+            ),
+            id='kaleidoscope.W009',
+        )
+
+        errors.append(warning)
+
+    return errors
+
+
 def check_panels(
     app_configs: object,
     **_kwargs: object,
@@ -183,7 +238,7 @@ def check_panels(
 
         if not _is_subclass(cls, Panel):
             warning = checks.Warning(
-                f'{path!r} is not a subclass of kaleidoscope.panel.Panel.',
+                f'{path!r} is not a subclass of django_kaleidoscope.panel.Panel.',
                 hint='Each entry in KALEIDOSCOPE_PANELS must be a Panel subclass.',
                 id='kaleidoscope.W006',
             )

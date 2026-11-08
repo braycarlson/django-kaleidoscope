@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from kaleidoscope.panel import Panel, ServerTimingMetric
+from django_kaleidoscope.panel import Panel, ServerTimingMetric
 
 
 class _PanelBare(Panel):

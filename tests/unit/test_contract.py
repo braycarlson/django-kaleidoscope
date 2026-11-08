@@ -7,7 +7,7 @@ import pytest
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.contract import contract_errors, contract_load, schema_errors
 from tests.toolbar import (

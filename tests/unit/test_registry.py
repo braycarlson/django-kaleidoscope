@@ -9,12 +9,12 @@ from django.http import HttpResponse
 from django.template import Template
 from django.test import override_settings
 
-from kaleidoscope import registry
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
-from kaleidoscope.panels.queries import QueriesPanel
-from kaleidoscope.registry import DEFAULT_PANELS, PanelRegistry, panels_load
-from kaleidoscope.store import QueryStore
+from django_kaleidoscope import registry
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
+from django_kaleidoscope.panels.queries import QueriesPanel
+from django_kaleidoscope.registry import DEFAULT_PANELS, PanelRegistry, panels_load
+from django_kaleidoscope.store import QueryStore
 
 from tests.toolbar import PANEL_IDS_DEFAULT
 
@@ -108,7 +108,7 @@ def test_the_queries_panel_owns_its_store() -> None:
     assert isinstance(panel.store, QueryStore)
 
 
-@override_settings(KALEIDOSCOPE_PANELS=['kaleidoscope.panels.timer.TimerPanel'])
+@override_settings(KALEIDOSCOPE_PANELS=['django_kaleidoscope.panels.timer.TimerPanel'])
 def test_registry_loads_only_the_configured_panels() -> None:
     panels = PanelRegistry(panels_load()).panels
 
@@ -265,19 +265,19 @@ def test_registry_refuses_more_panels_than_it_holds(monkeypatch: pytest.MonkeyPa
         PanelRegistry([_PanelSync('first', recorder), _PanelSync('second', recorder)])
 
 
-@override_settings(KALEIDOSCOPE_PANELS='kaleidoscope.panels.timer.TimerPanel')
+@override_settings(KALEIDOSCOPE_PANELS='django_kaleidoscope.panels.timer.TimerPanel')
 def test_panels_load_refuses_a_setting_that_is_not_a_list() -> None:
     with pytest.raises(ImproperlyConfigured, match='must be a list or tuple, not str'):
         panels_load()
 
 
-@override_settings(KALEIDOSCOPE_PANELS=['kaleidoscope.registry.panels_load'])
+@override_settings(KALEIDOSCOPE_PANELS=['django_kaleidoscope.registry.panels_load'])
 def test_panels_load_refuses_an_entry_that_is_not_a_class() -> None:
     with pytest.raises(ImproperlyConfigured, match='is not a class'):
         panels_load()
 
 
-@override_settings(KALEIDOSCOPE_PANELS=['kaleidoscope.registry.PanelRegistry'])
+@override_settings(KALEIDOSCOPE_PANELS=['django_kaleidoscope.registry.PanelRegistry'])
 def test_panels_load_refuses_a_class_that_is_not_a_panel() -> None:
     with pytest.raises(ImproperlyConfigured, match='is not a subclass of Panel'):
         panels_load()

@@ -13,8 +13,8 @@ from django.db import connection, connections
 from django.template import Context, Engine
 from django.template.base import Node, NodeList, TokenType
 
-from kaleidoscope import store
-from kaleidoscope.store import (
+from django_kaleidoscope import store
+from django_kaleidoscope.store import (
     STACK_FRAMES_MAX,
     TEMPLATE_FRAMES_MAX,
     CapturedRequest,

@@ -1,8 +1,8 @@
 <p align="center">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="assets/kaleidoscope-wordmark-on-dark.svg">
-        <source media="(prefers-color-scheme: light)" srcset="assets/kaleidoscope-wordmark-on-light.svg">
-        <img alt="kaleidoscope" src="assets/kaleidoscope-wordmark-on-light.svg" width="500">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-wordmark-on-dark.svg">
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-wordmark-on-light.svg">
+        <img alt="kaleidoscope" src="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-wordmark-on-light.svg" width="500">
     </picture>
 </p>
 
@@ -13,13 +13,13 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/braycarlson/kaleidoscope/actions/workflows/publish.yml"><img alt="publish" src="https://img.shields.io/github/actions/workflow/status/braycarlson/kaleidoscope/publish.yml?branch=main&amp;style=flat-square&amp;label=publish"></a>
+    <a href="https://github.com/braycarlson/django-kaleidoscope/actions/workflows/publish.yml"><img alt="publish" src="https://img.shields.io/github/actions/workflow/status/braycarlson/django-kaleidoscope/publish.yml?branch=main&amp;style=flat-square&amp;label=publish"></a>
     <a href="https://pypi.org/project/django-kaleidoscope/"><img alt="pypi" src="https://img.shields.io/pypi/v/django-kaleidoscope?style=flat-square"></a>
     <a href="https://www.python.org"><img alt="python" src="https://img.shields.io/badge/python-3.11+-blue.svg?style=flat-square"></a>
-    <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square"></a>
+    <a href="https://github.com/braycarlson/django-kaleidoscope/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square"></a>
 </p>
 
-![SQL Queries panel](example/screenshot/03-queries-n-plus-one.png)
+![SQL Queries panel](https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/example/screenshot/03-queries-n-plus-one.png)
 
 ## Overview
 
@@ -43,15 +43,17 @@ Add the app, the middleware, and your address to your Django settings:
 
 ```python
 INSTALLED_APPS = [
-    'kaleidoscope'
+    'django_kaleidoscope'
 ]
 
 MIDDLEWARE = [
-    'kaleidoscope.middleware.KaleidoscopeMiddleware'
+    'django_kaleidoscope.middleware.KaleidoscopeMiddleware'
 ]
 
 INTERNAL_IPS = ['127.0.0.1']
 ```
+
+The package was named `kaleidoscope` before, and settings that still use that name keep working through an alias. The `kaleidoscope.W009` check names each setting to rename before a later release removes the alias.
 
 The middleware belongs after `GZipMiddleware`. A compressed response carries a `Content-Encoding` and the injector refuses it, so a toolbar loaded first never appears. A system check reports the ordering at startup.
 
@@ -64,7 +66,7 @@ The middleware belongs after `GZipMiddleware`. A compressed response carries a `
 | `KALEIDOSCOPE_PANELS` | The dotted paths of the panels to load, at most 64. The load order is the strip's default order. | The twelve defaults |
 | `KALEIDOSCOPE_SHOW_CALLBACK` | A dotted path to a callable taking the request, replacing the `DEBUG` and `INTERNAL_IPS` check. It may be sync or async, and is adapted to whichever the request needs. | `None` |
 
-There are eight system checks at startup, reporting a missing middleware, a middleware registered twice, a middleware ordered before `GZipMiddleware`, an empty `INTERNAL_IPS` with no callback, a panel path that will not import, a panel that is not a `Panel` subclass, a `KALEIDOSCOPE_PANELS` that is not a list, and a `KALEIDOSCOPE_IGNORE_PATHS` that is not a list of path prefixes.
+There are nine system checks at startup, reporting a missing middleware, a middleware registered twice, a middleware ordered before `GZipMiddleware`, an empty `INTERNAL_IPS` with no callback, a panel path that will not import, a panel that is not a `Panel` subclass, a `KALEIDOSCOPE_PANELS` that is not a list, a `KALEIDOSCOPE_IGNORE_PATHS` that is not a list of path prefixes, and a setting that still names the old `kaleidoscope` module.
 
 ## Panels
 
@@ -103,9 +105,9 @@ The `example/` directory holds a Django project written to be slow. The columns 
 The `/books/optimized/` page renders the same sixty rows as `/books/` using `select_related`, `prefetch_related`, and `Count` and `Avg` annotations, which is the difference between 882 queries and 4.
 
 ```
-just install
+just setup
 just reset
-just run-server
+just run
 ```
 
 The `just screenshot` recipe captures each panel into `example/screenshot/` and accepts a filter, such as `just screenshot queries`.

@@ -30,7 +30,7 @@ function chunk_manual(id) {
 export default defineConfig({
     plugins: [vue()],
     build: {
-        outDir: '../static/kaleidoscope',
+        outDir: '../django_kaleidoscope/static/kaleidoscope',
         emptyOutDir: true,
         rollupOptions: {
             input: 'src/main.ts',

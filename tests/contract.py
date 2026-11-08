@@ -7,7 +7,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 
-CONTRACT_PATH = Path(__file__).resolve().parents[1] / 'kaleidoscope/ui/tests/contract/panels.json'
+CONTRACT_PATH = Path(__file__).resolve().parents[1] / 'client/tests/contract/panels.json'
 ERRORS_MAX = 50
 NODES_MAX = 1_000_000
 

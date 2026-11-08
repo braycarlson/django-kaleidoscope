@@ -10,8 +10,8 @@ import django
 from django.test import override_settings
 from django.views.debug import SafeExceptionReporterFilter
 
-from kaleidoscope.panels import settings as settings_panel
-from kaleidoscope.panels.settings import (
+from django_kaleidoscope.panels import settings as settings_panel
+from django_kaleidoscope.panels.settings import (
     MASKED_VALUE,
     SettingsPanel,
     _setting_read,

@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from django.core.cache import caches
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 
 if TYPE_CHECKING:
     from typing import Any, Callable

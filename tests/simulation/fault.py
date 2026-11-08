@@ -10,14 +10,14 @@ from unittest import mock
 
 from django.db import connection
 
-from kaleidoscope.panels.cache import CachePanel
-from kaleidoscope.panels.queries import QueriesPanel
-from kaleidoscope.panels.request import RequestPanel
-from kaleidoscope.panels.signals import SignalsPanel
-from kaleidoscope.panels.static_files import StaticFilesPanel
-from kaleidoscope.panels.templates import TemplatesPanel
-from kaleidoscope.panels.timer import TimerPanel
-from kaleidoscope.panels.versions import VersionsPanel
+from django_kaleidoscope.panels.cache import CachePanel
+from django_kaleidoscope.panels.queries import QueriesPanel
+from django_kaleidoscope.panels.request import RequestPanel
+from django_kaleidoscope.panels.signals import SignalsPanel
+from django_kaleidoscope.panels.static_files import StaticFilesPanel
+from django_kaleidoscope.panels.templates import TemplatesPanel
+from django_kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.panels.versions import VersionsPanel
 
 from tests.simulation.exceptions import (
     SimulationBoundsError,

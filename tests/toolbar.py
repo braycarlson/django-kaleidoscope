@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from asgiref.sync import async_to_sync
 
-from kaleidoscope.injector import ResponseInjector
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.injector import ResponseInjector
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.testapp.visibility import HEADER_HIDDEN
 

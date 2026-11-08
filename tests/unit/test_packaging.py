@@ -11,31 +11,38 @@ from pathlib import Path
 
 pytestmark = pytest.mark.packaging
 REPOSITORY = Path(__file__).resolve().parents[2]
+PACKAGE_DIRECTORIES = ('django_kaleidoscope', 'kaleidoscope')
 PROJECT_FILES = ('LICENSE', 'README.md', 'pyproject.toml')
-FRONTEND_MARKERS = ('/ui/', 'node_modules')
+FRONTEND_MARKERS = ('client/', 'node_modules')
 
 SHIPPED_ASSETS = frozenset({
-    'kaleidoscope/static/kaleidoscope/kaleidoscope-sql-formatter.js',
-    'kaleidoscope/static/kaleidoscope/kaleidoscope.css',
-    'kaleidoscope/static/kaleidoscope/kaleidoscope.js',
-    'kaleidoscope/templates/shell.html',
+    'django_kaleidoscope/py.typed',
+    'django_kaleidoscope/static/kaleidoscope/kaleidoscope-sql-formatter.js',
+    'django_kaleidoscope/static/kaleidoscope/kaleidoscope.css',
+    'django_kaleidoscope/static/kaleidoscope/kaleidoscope.js',
+    'django_kaleidoscope/templates/kaleidoscope/shell.html',
 })
 
-SHIPPED_DIRECTORIES = frozenset({'kaleidoscope', 'kaleidoscope/panels'})
+SHIPPED_DIRECTORIES = frozenset({
+    'django_kaleidoscope',
+    'django_kaleidoscope/panels',
+    'kaleidoscope',
+})
 
 
 def _project_copied(target: Path) -> None:
-    ignored = shutil.ignore_patterns('__pycache__', 'node_modules')
+    ignored = shutil.ignore_patterns('__pycache__', 'coverage', 'node_modules')
 
-    shutil.copytree(REPOSITORY / 'kaleidoscope', target / 'kaleidoscope', ignore=ignored)
+    for name in (*PACKAGE_DIRECTORIES, 'client'):
+        shutil.copytree(REPOSITORY / name, target / name, ignore=ignored)
 
     for name in PROJECT_FILES:
         shutil.copy2(REPOSITORY / name, target / name)
 
-    modules = REPOSITORY / 'kaleidoscope' / 'ui' / 'node_modules'
+    modules = REPOSITORY / 'client' / 'node_modules'
 
     if modules.is_dir():
-        (target / 'kaleidoscope' / 'ui' / 'node_modules').symlink_to(modules)
+        (target / 'client' / 'node_modules').symlink_to(modules)
 
 
 @pytest.fixture(scope='module')
@@ -63,7 +70,7 @@ def wheel_names(tmp_path_factory: pytest.TempPathFactory) -> list[str]:
 
 
 def test_the_wheel_ships_only_the_package_and_its_assets(wheel_names: list[str]) -> None:
-    shipped = [Path(name) for name in wheel_names if name.startswith('kaleidoscope/')]
+    shipped = [Path(name) for name in wheel_names if name.split('/')[0] in PACKAGE_DIRECTORIES]
     python_directories = {path.parent.as_posix() for path in shipped if path.suffix == '.py'}
     assets = {path.as_posix() for path in shipped if path.suffix != '.py'}
 

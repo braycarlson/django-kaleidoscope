@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from kaleidoscope.panel import Panel
+    from django_kaleidoscope.panel import Panel
 
 
 def _request_id() -> str:

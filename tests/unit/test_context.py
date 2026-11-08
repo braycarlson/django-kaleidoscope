@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.context import KaleidoscopeContext
 
 
 def test_context_carries_the_request_kind_and_server_kind() -> None:

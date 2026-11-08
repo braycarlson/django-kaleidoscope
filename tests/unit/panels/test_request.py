@@ -14,9 +14,9 @@ from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.http import HttpResponse
 from django.test.client import MULTIPART_CONTENT, encode_multipart
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panels import request as request_panel
-from kaleidoscope.panels.request import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panels import request as request_panel
+from django_kaleidoscope.panels.request import (
     PARTIAL_DEPTH_MAX,
     PERMISSION_METHODS,
     RequestPanel,
@@ -24,7 +24,7 @@ from kaleidoscope.panels.request import (
     _target_label,
     _url_path_shortened,
 )
-from kaleidoscope.patch import is_patched
+from django_kaleidoscope.patch import is_patched
 
 from tests.testapp.models import Author
 from tests.toolbar import HEADERS_AJAX, panel_data, panels_listed

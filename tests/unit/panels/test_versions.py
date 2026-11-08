@@ -6,8 +6,8 @@ import platform
 import django
 import pytest
 
-from kaleidoscope.panels import versions
-from kaleidoscope.panels.versions import VersionsPanel, _metadata_text
+from django_kaleidoscope.panels import versions
+from django_kaleidoscope.panels.versions import VersionsPanel, _metadata_text
 
 
 class _Distribution:

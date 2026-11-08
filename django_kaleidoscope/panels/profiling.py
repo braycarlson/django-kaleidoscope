@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from django.http import HttpResponse
 from pyinstrument import Profiler
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Panel, RequestHook, ResponseHook
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
 if TYPE_CHECKING:
     from django.http import HttpRequest

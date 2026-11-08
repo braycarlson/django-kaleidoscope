@@ -12,13 +12,13 @@ from django.core.cache import cache
 from django.test import Client
 from django.views.debug import SafeExceptionReporterFilter
 
-from kaleidoscope import store as store_module
-from kaleidoscope.panels.cache import FORMAT_ARGS_LENGTH_MAX, _arguments_text
-from kaleidoscope.panels.line_profiling import PATH_LENGTH_MAX, _path_shortened
-from kaleidoscope.panels.request import _url_path_shortened
-from kaleidoscope.panels.settings import MASKED_VALUE, _setting_serialized
-from kaleidoscope.panels.static_files import _static_paths_used
-from kaleidoscope.store import CapturedRequest, QueryStore, _sql_normalized
+from django_kaleidoscope import store as store_module
+from django_kaleidoscope.panels.cache import FORMAT_ARGS_LENGTH_MAX, _arguments_text
+from django_kaleidoscope.panels.line_profiling import PATH_LENGTH_MAX, _path_shortened
+from django_kaleidoscope.panels.request import _url_path_shortened
+from django_kaleidoscope.panels.settings import MASKED_VALUE, _setting_serialized
+from django_kaleidoscope.panels.static_files import _static_paths_used
+from django_kaleidoscope.store import CapturedRequest, QueryStore, _sql_normalized
 
 from tests.fuzz.settings import fuzz_settings
 from tests.fuzz.strategies import (

@@ -15,10 +15,10 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.module_loading import import_string
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
-from kaleidoscope.patch import method_patch, method_unpatch, patch_marked
-from kaleidoscope.serializer import preview
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
+from django_kaleidoscope.patch import method_patch, method_unpatch, patch_marked
+from django_kaleidoscope.serializer import preview
 
 if TYPE_CHECKING:
     from typing import Callable

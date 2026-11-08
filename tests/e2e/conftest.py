@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from django.core.cache import cache
 
-from kaleidoscope.panels.queries import QueryAction
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.panels.queries import QueryAction
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.testapp.models import Author, Book
 from tests.toolbar import PANEL_IDS_DEFAULT, PANEL_IDS_ISOLATED

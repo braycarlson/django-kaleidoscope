@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from kaleidoscope.serializer import (
+from django_kaleidoscope.serializer import (
     CONTEXT_CHILD_PREVIEW_LENGTH_MAX,
     has_children,
     preview,

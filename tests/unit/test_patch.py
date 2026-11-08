@@ -6,7 +6,7 @@ import pytest
 
 from typing import TYPE_CHECKING
 
-from kaleidoscope.patch import is_patched, method_patch, method_unpatch, patch_marked
+from django_kaleidoscope.patch import is_patched, method_patch, method_unpatch, patch_marked
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -6,21 +6,21 @@ from typing import TYPE_CHECKING
 
 from django.http import HttpResponse
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panels.cache import CachePanel
-from kaleidoscope.panels.line_profiling import LineProfilingPanel
-from kaleidoscope.panels.memory import MemoryPanel
-from kaleidoscope.panels.profiling import ProfilingPanel
-from kaleidoscope.panels.queries import QueriesPanel
-from kaleidoscope.panels.request import RequestPanel
-from kaleidoscope.panels.static_files import StaticFilesPanel
-from kaleidoscope.panels.templates import TemplatesPanel
-from kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panels.cache import CachePanel
+from django_kaleidoscope.panels.line_profiling import LineProfilingPanel
+from django_kaleidoscope.panels.memory import MemoryPanel
+from django_kaleidoscope.panels.profiling import ProfilingPanel
+from django_kaleidoscope.panels.queries import QueriesPanel
+from django_kaleidoscope.panels.request import RequestPanel
+from django_kaleidoscope.panels.static_files import StaticFilesPanel
+from django_kaleidoscope.panels.templates import TemplatesPanel
+from django_kaleidoscope.panels.timer import TimerPanel
 
 if TYPE_CHECKING:
     from django.test import RequestFactory
 
-    from kaleidoscope.panel import Panel, RequestHook, ResponseHook
+    from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
 
 PANELS_ACTION = (ProfilingPanel, QueriesPanel, TemplatesPanel)

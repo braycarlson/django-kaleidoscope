@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 from django.core.cache import cache, caches
 from django.http import HttpResponse
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panels import cache as cache_panel
-from kaleidoscope.panels.cache import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panels import cache as cache_panel
+from django_kaleidoscope.panels.cache import (
     FORMAT_ARGS_LENGTH_MAX,
     CacheMethod,
     CachePanel,

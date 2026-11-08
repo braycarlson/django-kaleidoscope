@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 
 from django.http import HttpResponse
 
-from kaleidoscope import router
-from kaleidoscope.panels.timer import TimerPanel
-from kaleidoscope.registry import PanelRegistry
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX, Router
+from django_kaleidoscope import router
+from django_kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.registry import PanelRegistry
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX, Router
 
 from tests.toolbar import (
     PANEL_IDS_DEFAULT,

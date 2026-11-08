@@ -11,18 +11,18 @@ from urllib.parse import urlencode
 from django.db import connection, connections
 from django.http import HttpResponse
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.middleware import KaleidoscopeMiddleware
-from kaleidoscope.panels import queries as queries_panel
-from kaleidoscope.panels.queries import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.middleware import KaleidoscopeMiddleware
+from django_kaleidoscope.panels import queries as queries_panel
+from django_kaleidoscope.panels.queries import (
     EXPLAIN_REQUEST_ID_LENGTH_MAX,
     QueriesPanel,
     _explain_line,
     _query_time_ms,
     _statement_kind,
 )
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
-from kaleidoscope.store import QUERY_SQL_LENGTH_MAX, CapturedRequest, QueryCapture
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.store import QUERY_SQL_LENGTH_MAX, CapturedRequest, QueryCapture
 
 from tests.testapp.models import Author
 from tests.toolbar import HEADERS_AJAX, json_read, panel_data, panels_listed

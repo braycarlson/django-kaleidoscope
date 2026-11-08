@@ -15,7 +15,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
 
       - name: Build frontend
-        working-directory: kaleidoscope/ui
+        working-directory: client
         run: |
           bun install --frozen-lockfile
           bun run build

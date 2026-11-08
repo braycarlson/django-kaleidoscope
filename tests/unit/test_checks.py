@@ -2,21 +2,25 @@ from __future__ import annotations
 
 import pytest
 
+from django.conf import settings
 from django.test import override_settings
 
-from kaleidoscope.checks import (
+from django_kaleidoscope.checks import (
     _is_middleware_class,
     _is_subclass,
     check_ignore_paths,
     check_internal_ips,
     check_middleware,
+    check_module_name,
     check_panels,
 )
 
 
 MIDDLEWARE_GZIP = 'django.middleware.gzip.GZipMiddleware'
-MIDDLEWARE_KALEIDOSCOPE = 'kaleidoscope.middleware.KaleidoscopeMiddleware'
+MIDDLEWARE_KALEIDOSCOPE = 'django_kaleidoscope.middleware.KaleidoscopeMiddleware'
+MIDDLEWARE_KALEIDOSCOPE_OLD = 'kaleidoscope.middleware.KaleidoscopeMiddleware'
 MIDDLEWARE_SESSION = 'django.contrib.sessions.middleware.SessionMiddleware'
+PANEL_TIMER_OLD = 'kaleidoscope.panels.timer.TimerPanel'
 
 
 def _identifiers(warnings: list) -> list[str]:
@@ -60,12 +64,49 @@ def test_internal_ips_check_warns_only_when_nothing_could_show_the_toolbar(
 
 
 @pytest.mark.parametrize(
+    ('overrides', 'expected'),
+    [
+        ({}, []),
+        ({'KALEIDOSCOPE_PANELS': [PANEL_TIMER_OLD]}, ['kaleidoscope.W009']),
+        ({'KALEIDOSCOPE_PANELS': PANEL_TIMER_OLD}, []),
+        ({'KALEIDOSCOPE_PANELS': [7, PANEL_TIMER_OLD]}, ['kaleidoscope.W009']),
+        ({'KALEIDOSCOPE_SHOW_CALLBACK': None}, []),
+        ({'KALEIDOSCOPE_SHOW_CALLBACK': 'kaleidoscope.visibility.shown'}, ['kaleidoscope.W009']),
+        ({'MIDDLEWARE': [MIDDLEWARE_KALEIDOSCOPE_OLD]}, ['kaleidoscope.W009']),
+        ({'MIDDLEWARE': ['kaleidoscopes.Middleware', 'tests.kaleidoscope.Middleware']}, []),
+    ],
+)
+def test_module_name_check_warns_about_each_setting_that_names_the_old_module(
+    overrides: dict[str, object],
+    expected: list[str],
+) -> None:
+    assert isinstance(overrides, dict)
+    assert isinstance(expected, list)
+
+    with override_settings(**overrides):
+        assert _identifiers(check_module_name(None)) == expected
+
+
+@pytest.mark.parametrize('entry', ['kaleidoscope', 'kaleidoscope.apps.KaleidoscopeConfig'])
+def test_module_name_check_names_the_old_installed_apps_entry(entry: str) -> None:
+    assert entry.startswith('kaleidoscope')
+
+    installed = [entry if app == 'django_kaleidoscope' else app for app in settings.INSTALLED_APPS]
+
+    with override_settings(INSTALLED_APPS=installed):
+        warnings = check_module_name(None)
+
+    assert _identifiers(warnings) == ['kaleidoscope.W009']
+    assert warnings[0].msg == f'INSTALLED_APPS names the old module kaleidoscope: {entry!r}.'
+
+
+@pytest.mark.parametrize(
     ('panels', 'expected'),
     [
-        (['kaleidoscope.panels.timer.TimerPanel'], []),
-        (['kaleidoscope.panels.missing.Panel'], ['kaleidoscope.W005']),
-        (['kaleidoscope.store.QueryStore'], ['kaleidoscope.W006']),
-        (['kaleidoscope.registry.PANELS_MAX'], ['kaleidoscope.W006']),
+        (['django_kaleidoscope.panels.timer.TimerPanel'], []),
+        (['django_kaleidoscope.panels.missing.Panel'], ['kaleidoscope.W005']),
+        (['django_kaleidoscope.store.QueryStore'], ['kaleidoscope.W006']),
+        (['django_kaleidoscope.registry.PANELS_MAX'], ['kaleidoscope.W006']),
     ],
 )
 def test_panels_check_warns_about_unimportable_and_foreign_panels(
@@ -95,7 +136,7 @@ def test_ignore_paths_check_warns_about_anything_but_a_list_of_prefixes(
         assert _identifiers(check_ignore_paths(None)) == expected
 
 
-@pytest.mark.parametrize('panels', ['kaleidoscope.panels.timer.TimerPanel', None])
+@pytest.mark.parametrize('panels', ['django_kaleidoscope.panels.timer.TimerPanel', None])
 def test_panels_check_warns_once_about_panels_that_are_not_a_list(panels: object) -> None:
     with override_settings(KALEIDOSCOPE_PANELS=panels):
         assert _identifiers(check_panels(None)) == ['kaleidoscope.W008']

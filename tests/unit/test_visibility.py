@@ -8,7 +8,7 @@ from asgiref.sync import async_to_sync
 from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 
-from kaleidoscope.visibility import Visibility, _show_default
+from django_kaleidoscope.visibility import Visibility, _show_default
 
 if TYPE_CHECKING:
     from django.http import HttpRequest

@@ -10,8 +10,8 @@ from hypothesis import strategies as st
 from django.http import HttpResponse
 from django.test import RequestFactory
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.injector import ResponseInjector, server_timing_entry
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.injector import ResponseInjector, server_timing_entry
 
 from tests.fuzz.settings import fuzz_settings
 from tests.fuzz.strategies import CHARSETS, CONTENT_TYPES, FLOATS_ANY, HTML_DOCUMENTS, TEXTS_ANY

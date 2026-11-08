@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 from pympler import muppy
 from pympler import summary as pympler_summary
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Panel, RequestHook, ResponseHook
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
 if TYPE_CHECKING:
     from django.http import HttpRequest, HttpResponse

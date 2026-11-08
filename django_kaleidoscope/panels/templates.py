@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING
 from django.http import HttpRequest, JsonResponse
 from django.template import Context, Template
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
-from kaleidoscope.patch import is_patched, method_patch, method_unpatch, patch_marked
-from kaleidoscope.serializer import resolve_path, serialize
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
+from django_kaleidoscope.patch import is_patched, method_patch, method_unpatch, patch_marked
+from django_kaleidoscope.serializer import resolve_path, serialize
 
 if TYPE_CHECKING:
     from typing import Callable

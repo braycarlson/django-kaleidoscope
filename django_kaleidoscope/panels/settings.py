@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.views.debug import SafeExceptionReporterFilter
 
-from kaleidoscope.panel import Panel
+from django_kaleidoscope.panel import Panel
 
 
 MASKED_VALUE = '********'

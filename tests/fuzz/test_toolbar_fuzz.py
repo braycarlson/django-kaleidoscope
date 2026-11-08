@@ -13,10 +13,10 @@ from hypothesis import strategies as st
 from django.http import HttpResponse
 from django.test import Client, override_settings
 
-from kaleidoscope.injector import HEADER_SERVER_TIMING
-from kaleidoscope.panel import ServerTimingMetric
-from kaleidoscope.registry import DEFAULT_PANELS
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.injector import HEADER_SERVER_TIMING
+from django_kaleidoscope.panel import ServerTimingMetric
+from django_kaleidoscope.registry import DEFAULT_PANELS
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.fuzz.settings import fuzz_settings
 from tests.fuzz.strategies import FLOATS_ANY, TEXTS_HOSTILE, TOOLBAR_PATHS, json_strict_load

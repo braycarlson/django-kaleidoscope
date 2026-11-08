@@ -17,9 +17,9 @@ from django.db.models.signals import post_save, pre_save
 from django.http import HttpResponse
 from django.test import RequestFactory
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panels import signals as signals_panel
-from kaleidoscope.panels.signals import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panels import signals as signals_panel
+from django_kaleidoscope.panels.signals import (
     BUILTIN_SIGNALS,
     SEND_METHODS_ASYNC,
     SEND_METHODS_SYNC,
@@ -32,7 +32,7 @@ from kaleidoscope.panels.signals import (
     _signal_described,
     _signal_path_chosen,
 )
-from kaleidoscope.patch import is_patched
+from django_kaleidoscope.patch import is_patched
 
 from tests.testapp.models import Author
 from tests.testapp.signals import shelved, unshelved

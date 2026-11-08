@@ -22,8 +22,8 @@ from django.http import HttpResponse
 from django.template import Context, Template
 from django.test import AsyncRequestFactory, RequestFactory
 
-from kaleidoscope.middleware import KaleidoscopeMiddleware
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.middleware import KaleidoscopeMiddleware
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterator

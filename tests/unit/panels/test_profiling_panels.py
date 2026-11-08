@@ -13,16 +13,16 @@ from django.test import override_settings
 from django.views import View
 from pyinstrument import Profiler
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panels import line_profiling, memory
-from kaleidoscope.panels.line_profiling import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panels import line_profiling, memory
+from django_kaleidoscope.panels.line_profiling import (
     LineProfilingPanel,
     _function_result,
     _functions_resolved,
     _path_shortened,
     _results_build,
 )
-from kaleidoscope.panels.memory import (
+from django_kaleidoscope.panels.memory import (
     MEMORY_DIFF_ROWS_MAX,
     MemoryPanel,
     _category_of,
@@ -32,7 +32,7 @@ from kaleidoscope.panels.memory import (
     _summarized,
     _summary_footprint,
 )
-from kaleidoscope.panels.profiling import ProfilingPanel, _profile_html, _profile_text
+from django_kaleidoscope.panels.profiling import ProfilingPanel, _profile_html, _profile_text
 
 from tests.testapp import cache as testapp_cache
 from tests.testapp.work import SPIN_MS, spin_for_profile
@@ -223,7 +223,7 @@ def test_line_profiler_resolves_the_handler_and_dispatch_of_a_class_view(
 
         return match
 
-    monkeypatch.setattr('kaleidoscope.panels.line_profiling.resolve', resolve)
+    monkeypatch.setattr('django_kaleidoscope.panels.line_profiling.resolve', resolve)
 
     request = request_factory.get('/class/')
     functions = _functions_resolved(request)
@@ -246,7 +246,7 @@ def test_line_profiler_unwraps_a_decorated_view(
 
         return match
 
-    monkeypatch.setattr('kaleidoscope.panels.line_profiling.resolve', resolve)
+    monkeypatch.setattr('django_kaleidoscope.panels.line_profiling.resolve', resolve)
 
     request = request_factory.get('/decorated/')
     functions = _functions_resolved(request)
@@ -448,7 +448,7 @@ def test_line_profiler_summarizes_its_functions_and_skips_ajax(toolbar_client: C
 @override_settings(
     MIDDLEWARE=[
         'django.middleware.clickjacking.XFrameOptionsMiddleware',
-        'kaleidoscope.middleware.KaleidoscopeMiddleware',
+        'django_kaleidoscope.middleware.KaleidoscopeMiddleware',
     ],
     X_FRAME_OPTIONS='DENY',
 )

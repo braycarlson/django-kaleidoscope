@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 from django.db import DatabaseError, connections, transaction
 from django.http import HttpRequest, HttpResponseBase, JsonResponse
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Panel, RequestHook, ResponseHook, ServerTimingMetric
-from kaleidoscope.store import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook, ServerTimingMetric
+from django_kaleidoscope.store import (
     QUERIES_PER_REQUEST_MAX,
     QUERY_SQL_LENGTH_MAX,
     CapturedRequest,

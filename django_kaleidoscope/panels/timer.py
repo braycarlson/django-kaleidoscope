@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from django.http import HttpRequest, HttpResponseBase
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Panel, ResponseHook, ServerTimingMetric
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Panel, ResponseHook, ServerTimingMetric
 
 if TYPE_CHECKING:
     from django.http import HttpResponse

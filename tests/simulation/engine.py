@@ -22,16 +22,16 @@ from django.template import Template
 from django.test import AsyncClient, Client
 from django.test.client import BOUNDARY, encode_multipart
 
-from kaleidoscope import injector, store
-from kaleidoscope.injector import HEADER_REQUEST_ID, HEADER_SERVER_TIMING
-from kaleidoscope.middleware import STATUS_CLIENT_CLOSED_REQUEST
-from kaleidoscope.panels import cache as cache_panel
-from kaleidoscope.panels import request as request_panel
-from kaleidoscope.panels import signals as signals_panel
-from kaleidoscope.panels import templates as templates_panel
-from kaleidoscope.panels.settings import MASKED_VALUE
-from kaleidoscope.patch import is_patched
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope import injector, store
+from django_kaleidoscope.injector import HEADER_REQUEST_ID, HEADER_SERVER_TIMING
+from django_kaleidoscope.middleware import STATUS_CLIENT_CLOSED_REQUEST
+from django_kaleidoscope.panels import cache as cache_panel
+from django_kaleidoscope.panels import request as request_panel
+from django_kaleidoscope.panels import signals as signals_panel
+from django_kaleidoscope.panels import templates as templates_panel
+from django_kaleidoscope.panels.settings import MASKED_VALUE
+from django_kaleidoscope.patch import is_patched
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.fuzz.strategies import json_strict_load
 from tests.simulation.fault import FaultLedger, faults_installed

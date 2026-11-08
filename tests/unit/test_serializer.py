@@ -12,8 +12,8 @@ from unittest import mock
 from django.db.models.query import QuerySet
 from django.utils.functional import SimpleLazyObject
 
-from kaleidoscope import serializer
-from kaleidoscope.serializer import (
+from django_kaleidoscope import serializer
+from django_kaleidoscope.serializer import (
     CONTEXT_CHILD_PREVIEW_LENGTH_MAX,
     CONTEXT_CHILDREN_MAX,
     CONTEXT_STRING_LENGTH_MAX,

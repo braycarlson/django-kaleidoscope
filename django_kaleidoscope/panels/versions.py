@@ -9,7 +9,7 @@ import django
 from importlib.metadata import distributions
 from typing import TYPE_CHECKING
 
-from kaleidoscope.panel import Panel
+from django_kaleidoscope.panel import Panel
 
 if TYPE_CHECKING:
     from importlib.metadata import PackageMetadata

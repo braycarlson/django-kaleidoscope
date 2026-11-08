@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 
 from django.http import HttpResponse, StreamingHttpResponse
 
-from kaleidoscope import injector
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.injector import (
+from django_kaleidoscope import injector
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.injector import (
     ENVIRONMENT_LAUNCH,
     INJECTABLE_CONTENT_MAX,
     HEADER_REQUEST_ID,
@@ -24,7 +24,7 @@ from kaleidoscope.injector import (
     launch_token,
     server_timing_entry,
 )
-from kaleidoscope.panel import Panel, ServerTimingMetric
+from django_kaleidoscope.panel import Panel, ServerTimingMetric
 
 from tests.toolbar import shell_text
 

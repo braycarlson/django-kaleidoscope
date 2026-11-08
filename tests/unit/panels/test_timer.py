@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from django.http import HttpResponse
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.injector import HEADER_SERVER_TIMING
-from kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.injector import HEADER_SERVER_TIMING
+from django_kaleidoscope.panels.timer import TimerPanel
 
 from tests.toolbar import HEADERS_AJAX, panel_data, panels_listed
 

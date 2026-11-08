@@ -4,8 +4,8 @@ import pytest
 
 from typing import TYPE_CHECKING
 
-from kaleidoscope.panels.timer import TimerPanel
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.toolbar import PANEL_IDS_DEFAULT, PANEL_IDS_ISOLATED
 

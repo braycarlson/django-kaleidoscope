@@ -30,7 +30,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.sessions',
     'django.contrib.staticfiles',
-    'kaleidoscope',
+    'django_kaleidoscope',
     'bookstore'
 ]
 
@@ -45,7 +45,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'kaleidoscope.middleware.KaleidoscopeMiddleware'
+    'django_kaleidoscope.middleware.KaleidoscopeMiddleware'
 ]
 
 ROOT_URLCONF = 'demo.urls'

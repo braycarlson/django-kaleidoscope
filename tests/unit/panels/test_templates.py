@@ -12,9 +12,9 @@ from django.template import Context, Engine, Template
 from django.test.signals import template_rendered
 from django.test.utils import instrumented_test_render
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panels import templates as templates_panel
-from kaleidoscope.panels.templates import (
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panels import templates as templates_panel
+from django_kaleidoscope.panels.templates import (
     TEMPLATE_VALUE_PATH_LENGTH_MAX,
     TEMPLATE_VALUE_STEPS_MAX,
     TemplateRender,
@@ -22,8 +22,8 @@ from kaleidoscope.panels.templates import (
     _context_items,
     _render_wrapper_build,
 )
-from kaleidoscope.patch import is_patched
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.patch import is_patched
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.testapp.work import spin_for_profile
 from tests.toolbar import (

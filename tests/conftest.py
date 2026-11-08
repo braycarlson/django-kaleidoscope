@@ -12,11 +12,11 @@ from django.db import connections
 from django.template import Template
 from django.test import AsyncClient, Client, RequestFactory
 
-from kaleidoscope import store
-from kaleidoscope.panels import cache as cache_panel
-from kaleidoscope.panels import request as request_panel
-from kaleidoscope.panels import signals as signals_panel
-from kaleidoscope.panels import templates as templates_panel
+from django_kaleidoscope import store
+from django_kaleidoscope.panels import cache as cache_panel
+from django_kaleidoscope.panels import request as request_panel
+from django_kaleidoscope.panels import signals as signals_panel
+from django_kaleidoscope.panels import templates as templates_panel
 
 from tests.testapp.models import Author, Book
 

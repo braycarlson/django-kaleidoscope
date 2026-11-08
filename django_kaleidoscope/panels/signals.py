@@ -17,10 +17,10 @@ from typing import TYPE_CHECKING
 
 from django.utils.module_loading import import_string
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
-from kaleidoscope.patch import method_patch, method_unpatch, patch_marked
-from kaleidoscope.store import user_frame_innermost
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
+from django_kaleidoscope.patch import method_patch, method_unpatch, patch_marked
+from django_kaleidoscope.store import user_frame_innermost
 
 if TYPE_CHECKING:
     from typing import Callable

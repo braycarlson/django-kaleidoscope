@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.html import escape
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.panel import Panel, ServerTimingMetric
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Panel, ServerTimingMetric
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 if TYPE_CHECKING:
     from django.http import HttpResponse
@@ -26,7 +26,7 @@ HEADER_SERVER_TIMING = 'Server-Timing'
 INJECTABLE_CONTENT_MAX = 10_485_760
 SERVER_TIMING_DESCRIPTION_LENGTH_MAX = 200
 SERVER_TIMING_NAME_LENGTH_MAX = 64
-TEMPLATE_DIR = Path(__file__).parent / 'templates'
+TEMPLATE_DIR = Path(__file__).parent / 'templates' / 'kaleidoscope'
 _BODY_CLOSE_PATTERN = re.compile(r'</body\s*>', re.IGNORECASE)
 _CONTROL_CHARACTER_PATTERN = re.compile(r'[\x00-\x1f\x7f]')
 _CSP_NONCE_ATTRIBUTES = ('_csp_nonce', 'csp_nonce')

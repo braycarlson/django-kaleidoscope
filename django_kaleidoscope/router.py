@@ -18,10 +18,10 @@ from django.http import (
 from django.utils.cache import get_conditional_response
 from django.utils.http import http_date
 
-from kaleidoscope.registry import PanelRegistry
+from django_kaleidoscope.registry import PanelRegistry
 
 if TYPE_CHECKING:
-    from kaleidoscope.panel import Panel
+    from django_kaleidoscope.panel import Panel
 
 
 KALEIDOSCOPE_URL_PREFIX = '/__kaleidoscope__/'

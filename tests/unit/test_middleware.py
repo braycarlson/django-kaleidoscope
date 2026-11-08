@@ -14,12 +14,12 @@ from django.db import connection, connections
 from django.http import HttpResponse
 from django.test import AsyncClient, AsyncRequestFactory, Client, override_settings
 
-from kaleidoscope import middleware as middleware_module
-from kaleidoscope.injector import HEADER_REQUEST_ID, HEADER_SERVER_TIMING
-from kaleidoscope.middleware import STATUS_CLIENT_CLOSED_REQUEST, KaleidoscopeMiddleware
-from kaleidoscope.panels.cache import CachePanel
-from kaleidoscope.panels.timer import TimerPanel
-from kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
+from django_kaleidoscope import middleware as middleware_module
+from django_kaleidoscope.injector import HEADER_REQUEST_ID, HEADER_SERVER_TIMING
+from django_kaleidoscope.middleware import STATUS_CLIENT_CLOSED_REQUEST, KaleidoscopeMiddleware
+from django_kaleidoscope.panels.cache import CachePanel
+from django_kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.testapp import panels as recording
 from tests.testapp.models import Author
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from django.http import HttpRequest
     from django.test import RequestFactory
 
-    from kaleidoscope.panel import Panel
+    from django_kaleidoscope.panel import Panel
 
 
 HEADERS_PAGE = MappingProxyType({'Accept': 'text/html'})

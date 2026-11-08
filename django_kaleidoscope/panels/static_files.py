@@ -10,9 +10,9 @@ from django.conf import settings
 from django.contrib.staticfiles.finders import get_finder
 from django.http import HttpResponse, HttpResponseBase
 
-from kaleidoscope.context import KaleidoscopeContext
-from kaleidoscope.injector import is_html_response
-from kaleidoscope.panel import Panel, ResponseHook
+from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.injector import is_html_response
+from django_kaleidoscope.panel import Panel, ResponseHook
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
