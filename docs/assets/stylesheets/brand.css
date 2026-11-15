@@ -1,0 +1,182 @@
+@font-face {
+    font-display: optional;
+    font-family: "Bricolage Grotesque";
+    font-weight: 200 800;
+    src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
+}
+
+@font-face {
+    font-display: optional;
+    font-family: "JetBrains Mono";
+    font-weight: 400 800;
+    src: url("../fonts/jetbrains-mono.woff2") format("woff2");
+}
+
+:root {
+    --md-code-font: "JetBrains Mono";
+    --md-text-font: "Bricolage Grotesque";
+}
+
+:root,
+[data-md-color-scheme="default"] {
+    --md-accent-fg-color: #9c4f94;
+    --md-accent-fg-color--transparent: rgba(193, 108, 178, 0.1);
+    --md-code-bg-color: rgba(255, 255, 255, 0.6);
+    --md-default-bg-color: #f9f0f6;
+    --md-default-fg-color: #1a0e21;
+    --md-default-fg-color--light: #4a3a52;
+    --md-default-fg-color--lighter: #6e5e74;
+    --md-default-fg-color--lightest: rgba(26, 14, 33, 0.14);
+    --md-primary-fg-color: #6a55b8;
+    --md-primary-fg-color--dark: #1a0e21;
+    --md-primary-fg-color--light: #8663c6;
+    --md-typeset-a-color: #6a55b8;
+}
+
+[data-md-color-scheme="slate"] {
+    --md-accent-fg-color: #ca93e5;
+    --md-accent-fg-color--transparent: rgba(202, 147, 229, 0.12);
+    --md-code-bg-color: rgba(251, 232, 244, 0.05);
+    --md-default-bg-color: #1a0e21;
+    --md-default-fg-color: #fbe8f4;
+    --md-default-fg-color--light: #cdbfd0;
+    --md-default-fg-color--lighter: #a898ac;
+    --md-default-fg-color--lightest: rgba(251, 232, 244, 0.14);
+    --md-primary-fg-color: #fda2cd;
+    --md-primary-fg-color--dark: #e685c3;
+    --md-primary-fg-color--light: #fda2cd;
+    --md-typeset-a-color: #fda2cd;
+}
+
+[data-md-color-scheme="default"] .md-logo img[src$="#only-dark"],
+[data-md-color-scheme="slate"] .md-logo img[src$="#only-light"] {
+    display: none !important;
+}
+
+.md-source__repository:not(.md-source__repository--active)::after {
+    content: "\00a0";
+    display: block;
+    margin-top: 0.1rem;
+}
+
+html.loading body {
+    opacity: 0;
+}
+
+@media screen and (min-width: 60em) {
+    .no-js .md-search {
+        display: revert;
+        visibility: hidden;
+    }
+}
+
+@media screen and (max-width: 59.984375em) {
+    .no-js .md-header__button[for="__search"] {
+        display: revert;
+        visibility: hidden;
+    }
+}
+
+@property --sidebar-lift {
+    inherits: false;
+    initial-value: 0px;
+    syntax: "<length>";
+}
+
+@property --sidebar-shift {
+    inherits: false;
+    initial-value: 0px;
+    syntax: "<length>";
+}
+
+@keyframes sidebar-lift {
+    to {
+        --sidebar-lift: 1.5rem;
+    }
+}
+
+@keyframes sidebar-shift {
+    to {
+        --sidebar-shift: 1000px;
+    }
+}
+
+@media screen and (min-width: 60em) {
+    .md-main {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .md-main__inner {
+        flex-grow: 1;
+        width: 100%;
+    }
+
+    .md-sidebar--secondary:not(:has(> .md-sidebar__scrollwrap[style])) {
+        align-self: stretch;
+        contain: size;
+        height: auto;
+        max-height: calc(100vh - round(3.9rem, 1px) + var(--sidebar-lift) - var(--sidebar-shift));
+    }
+
+    .md-sidebar--secondary:not(:has(> .md-sidebar__scrollwrap[style])) > .md-sidebar__scrollwrap {
+        height: calc(100% + 2.2rem - 2 * round(1.1rem, 1px));
+    }
+
+    @supports (timeline-scope: --footer) {
+        .md-container {
+            timeline-scope: --footer;
+        }
+
+        .md-footer {
+            view-timeline: --footer;
+        }
+
+        .md-sidebar--secondary:not(:has(> .md-sidebar__scrollwrap[style])) {
+            animation: sidebar-lift linear both, sidebar-shift linear both;
+            animation-range: 0 1.5rem, entry 0% entry 1000px;
+            animation-timeline: scroll(root), --footer;
+        }
+    }
+}
+
+@media screen and (min-width: 76.25em) {
+    .md-sidebar--primary:not(:has(> .md-sidebar__scrollwrap[style])) {
+        align-self: stretch;
+        contain: size;
+        height: auto;
+        max-height: calc(100vh - round(3.9rem, 1px) + var(--sidebar-lift) - var(--sidebar-shift));
+    }
+
+    .md-sidebar--primary:not(:has(> .md-sidebar__scrollwrap[style])) > .md-sidebar__scrollwrap {
+        height: calc(100% + 2.2rem - 2 * round(1.1rem, 1px));
+    }
+
+    @supports (timeline-scope: --footer) {
+        .md-sidebar--primary:not(:has(> .md-sidebar__scrollwrap[style])) {
+            animation: sidebar-lift linear both, sidebar-shift linear both;
+            animation-range: 0 1.5rem, entry 0% entry 1000px;
+            animation-timeline: scroll(root), --footer;
+        }
+    }
+}
+
+.md-typeset .md-typeset__table > .md-typeset__scrollwrap {
+    margin: 0;
+    overflow: visible;
+}
+
+.md-typeset .md-typeset__table > .md-typeset__scrollwrap > .md-typeset__table {
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+.md-typeset {
+    letter-spacing: 0;
+}
+
+.md-typeset table:not([class]) td:first-child code {
+    white-space: nowrap;
+    word-break: normal;
+}

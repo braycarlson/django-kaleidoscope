@@ -1,7 +1,11 @@
+import { assert } from 'vitest';
+
 const RUNS_DEFAULT = 60;
 const RUNS_LIMIT = 100_000;
 
 function runs_valid(runs: number): boolean {
+    assert(typeof runs === 'number', 'the run count is not a number');
+
     if (!Number.isInteger(runs)) return false;
     if (runs < 1) return false;
     return runs <= RUNS_LIMIT;
@@ -25,5 +29,9 @@ export function fuzz_runs(): number {
 }
 
 export function fuzz_timeout(): number {
-    return Math.max(10_000, fuzz_runs() * 25);
+    const timeout = Math.max(10_000, fuzz_runs() * 25);
+
+    assert(timeout >= 10_000, 'the fuzz timeout is below ten seconds');
+
+    return timeout;
 }

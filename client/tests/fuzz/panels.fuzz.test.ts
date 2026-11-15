@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import CachePanel from '../../src/components/panels/CachePanel.vue';
@@ -55,6 +55,9 @@ const PANELS: Record<string, Component> = Object.freeze({
 });
 
 async function interactions_run(wrapper: VueWrapper, interactions: Interaction[]): Promise<void> {
+    assert(wrapper.exists(), 'the component is not mounted');
+    assert(interactions.length <= INTERACTIONS_MAX, 'the interactions overrun');
+
     for (const interaction of interactions.slice(0, INTERACTIONS_MAX)) {
         const selector = interaction.kind === 'click' ? CLICKABLE : 'input';
         const targets = wrapper.findAll(selector);
@@ -83,6 +86,8 @@ describe('the panel components', function() {
     it.each(Object.keys(PANELS))(
         'render any data the contract allows for %s, survive any interaction, then any other',
         async function(panel_id) {
+            assert(panel_id.length > 0, 'the panel id is empty');
+
             const entry = CONTRACT.panels[panel_id];
             const component = PANELS[panel_id];
 
@@ -100,6 +105,12 @@ describe('the panel components', function() {
                     arbitrary,
                     async function(first, interactions, second) {
                         expect(contract_errors(entry, first)).toEqual([]);
+                        assert(interactions.length <= INTERACTIONS_MAX, 'the interactions overrun');
+
+                        assert(
+                            contract_errors(entry, second).length === 0,
+                            'the second data breaks the contract',
+                        );
 
                         const wrapper = mount(component, { props: { data: first } }) as VueWrapper;
                         const unsafe_first = texts_unsafe(wrapper.element as Element);

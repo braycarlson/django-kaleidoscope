@@ -102,13 +102,13 @@ const files_used_copy = computed(function(): string {
             <div class="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
                 <table v-if="files_used_filtered.length" class="w-full border-collapse min-w-[250px]">
                     <tbody>
-                        <tr v-for="file in files_used_filtered" :key="file.key" class="hover:bg-white/2">
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ file.path }}</td>
+                        <tr v-for="file in files_used_filtered" :key="file.key" class="hover:bg-ks-hover">
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ file.path }}</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <div v-if="!data.used_files || !data.used_files.length" class="py-6 text-center opacity-30 italic text-[13px]">No static files detected in response</div>
+            <div v-if="!data.used_files || !data.used_files.length" class="py-6 text-center text-ks-muted italic text-[13px]">No static files detected in response</div>
         </CollapsibleSection>
 
         <CollapsibleSection
@@ -124,14 +124,14 @@ const files_used_copy = computed(function(): string {
                 <table class="w-full border-collapse min-w-[300px]">
                     <thead>
                         <tr>
-                            <th class="px-2 py-2 text-left text-xs font-semibold opacity-40 border-b border-white/8 select-none">Path</th>
-                            <th class="w-32 sm:w-48 px-2 py-2 text-left text-xs font-semibold opacity-40 border-b border-white/8 select-none hidden sm:table-cell">Finder</th>
+                            <th class="px-2 py-2 text-left text-xs font-semibold text-ks-muted border-b border-ks-divider select-none">Path</th>
+                            <th class="w-32 sm:w-48 px-2 py-2 text-left text-xs font-semibold text-ks-muted border-b border-ks-divider select-none hidden sm:table-cell">Finder</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="file in rows_visible(files_all_filtered, files_complete)" :key="file._key" class="hover:bg-white/2">
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 overflow-hidden text-ellipsis whitespace-nowrap" :title="file.full_path">{{ file.path }}</td>
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] border-t border-white/4 opacity-45 hidden sm:table-cell">{{ file.finder }}</td>
+                        <tr v-for="file in rows_visible(files_all_filtered, files_complete)" :key="file._key" class="hover:bg-ks-hover">
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row overflow-hidden text-ellipsis whitespace-nowrap" :title="file.full_path">{{ file.path }}</td>
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] border-t border-ks-row text-ks-muted hidden sm:table-cell">{{ file.finder }}</td>
                         </tr>
                         <RowsMore
                             v-if="rows_hidden_count(files_all_filtered, files_complete) > 0"

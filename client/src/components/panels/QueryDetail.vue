@@ -4,7 +4,7 @@ import { X } from 'lucide-vue-next';
 import CollapsibleSection from '../CollapsibleSection.vue';
 import PanelHeader from '../PanelHeader.vue';
 import PrismCode from './PrismCode.vue';
-import { fetch_native } from '../../services/api';
+import { fetch_native, toolbar_url } from '../../services/api';
 import { sql_formatter_get } from '../../services/sql_formatter';
 import type { StackFrame, TemplateFrame } from '../../types';
 
@@ -157,7 +157,7 @@ function explain_run() {
     explain_error.value = '';
     explain_loading.value = true;
 
-    const url = '/__kaleidoscope__/panels/queries/action/explain/'
+    const url = toolbar_url('panels/queries/action/explain/')
         + '?request=' + encodeURIComponent(request_id)
         + '&query=' + props.index;
 
@@ -179,11 +179,11 @@ function explain_run() {
 <template>
     <div class="fixed inset-0 z-1000001 flex items-stretch justify-end">
         <div class="flex-1 bg-ks-overlay hidden sm:block" @click="emit('close')" />
-        <div class="w-full sm:w-[700px] sm:max-w-[80vw] bg-ks-panel border-l border-ks flex flex-col overflow-hidden">
-            <div class="flex items-center justify-between px-3 sm:px-5 py-3 border-b border-ks-subtle bg-ks-header shrink-0">
+        <div class="w-full sm:w-[700px] sm:max-w-[80vw] bg-ks-ground border-l border-ks-line flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-3 sm:px-5 py-3 border-b border-ks-divider bg-ks-header shrink-0">
                 <span class="font-semibold text-sm">Query #{{ query_number }}</span>
                 <div class="flex items-center shrink-0">
-                    <button type="button" aria-label="Close the query" class="text-ks-muted hover:text-ks" @click="emit('close')">
+                    <button type="button" aria-label="Close the query" class="text-ks-muted hover:text-ks-text" @click="emit('close')">
                         <X :size="18" />
                     </button>
                 </div>
@@ -205,48 +205,48 @@ function explain_run() {
 
                 <CollapsibleSection v-if="explainable" title="EXPLAIN" :value_copy="explain_plan || undefined">
                     <div v-if="explain_plan">
-                        <div v-if="explain_command" class="font-mono text-[11px] text-ks-faint mb-2">{{ explain_command }}</div>
+                        <div v-if="explain_command" data-ks="explain-command" class="font-mono text-[11px] text-ks-muted mb-2">{{ explain_command }}</div>
                         <PrismCode :code="explain_plan" language="plain" block />
                     </div>
                     <div v-else class="flex items-center gap-3 flex-wrap">
                         <button
                             type="button"
                             data-ks="explain"
-                            class="text-[12px] text-purple-400 hover:text-purple-300 disabled:opacity-40"
+                            class="text-[12px] text-ks-accent hover:underline disabled:opacity-40"
                             :disabled="explain_loading"
                             @click="explain_run"
                         >
                             {{ explain_loading ? 'Explaining...' : 'Run EXPLAIN' }}
                         </button>
-                        <span v-if="explain_error" class="text-[12px] text-red-400 break-all">Error: {{ explain_error }}</span>
+                        <span v-if="explain_error" class="text-[12px] text-ks-danger break-all">Error: {{ explain_error }}</span>
                     </div>
                 </CollapsibleSection>
 
                 <CollapsibleSection v-if="templates.length" title="Template" :value_copy="templates">
-                    <div class="rounded-sm border border-ks-section overflow-hidden bg-ks-code">
+                    <div class="rounded-sm border border-ks-line overflow-hidden bg-ks-raised">
                         <div
                             v-for="(frame, i) in templates"
                             :key="i"
                             class="px-3 py-2 border-b border-ks-row last:border-0 hover:bg-ks-hover"
                         >
-                            <div class="font-mono text-[12px] text-blue-400 overflow-hidden text-ellipsis whitespace-nowrap" :title="frame.name">{{ frame.name }}:{{ frame.line }}</div>
-                            <div v-if="frame.text" class="font-mono text-[11px] text-ks-muted mt-0.5 pl-2 border-l-2 border-ks-section break-all">{{ frame.text }}</div>
+                            <div class="font-mono text-[12px] text-ks-sky overflow-hidden text-ellipsis whitespace-nowrap" :title="frame.name">{{ frame.name }}:{{ frame.line }}</div>
+                            <div v-if="frame.text" class="font-mono text-[11px] text-ks-muted mt-0.5 pl-2 border-l-2 border-ks-line break-all">{{ frame.text }}</div>
                         </div>
                     </div>
                 </CollapsibleSection>
 
                 <CollapsibleSection v-if="query.stack && query.stack.length" title="Stack Trace" :value_copy="query.stack">
-                    <div class="rounded-sm border border-ks-section overflow-hidden bg-ks-code">
+                    <div class="rounded-sm border border-ks-line overflow-hidden bg-ks-raised">
                         <div
                             v-for="(frame, i) in query.stack"
                             :key="i"
                             class="px-3 py-2 border-b border-ks-row last:border-0 hover:bg-ks-hover"
                         >
                             <div class="flex items-baseline gap-2">
-                                <span class="font-mono text-[12px] text-blue-400 shrink-0">{{ frame.function }}</span>
-                                <span class="font-mono text-[11px] text-ks-faint overflow-hidden text-ellipsis whitespace-nowrap" :title="frame.file">{{ frame.file }}:{{ frame.line }}</span>
+                                <span class="font-mono text-[12px] text-ks-sky shrink-0">{{ frame.function }}</span>
+                                <span class="font-mono text-[11px] text-ks-muted overflow-hidden text-ellipsis whitespace-nowrap" :title="frame.file">{{ frame.file }}:{{ frame.line }}</span>
                             </div>
-                            <div v-if="frame.text" class="font-mono text-[11px] text-ks-muted mt-0.5 pl-2 border-l-2 border-ks-section">{{ frame.text }}</div>
+                            <div v-if="frame.text" class="font-mono text-[11px] text-ks-muted mt-0.5 pl-2 border-l-2 border-ks-line">{{ frame.text }}</div>
                         </div>
                     </div>
                 </CollapsibleSection>

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
@@ -10,10 +11,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from django.http import HttpRequest, HttpResponseBase
+from django.utils.encoding import iri_to_uri
 from django.utils.html import escape
 
+from django_kaleidoscope.assertion import assert_instance
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Panel, ServerTimingMetric
+from django_kaleidoscope.registry import PANELS_MAX
 from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 if TYPE_CHECKING:
@@ -35,12 +39,15 @@ _HTML_TYPES = frozenset({'text/html', 'application/xhtml+xml'})
 _INJECTABLE_STATUSES = frozenset(range(200, 300)) - {204, 205, 206}
 _SCRIPT_OPENING = '<script '
 _SCRIPT_PATH = KALEIDOSCOPE_URL_PREFIX + 'static/kaleidoscope.js'
+_SCRIPT_SOURCE = f'src="{_SCRIPT_PATH}"'
 _TOKEN_UNSAFE_PATTERN = re.compile(r"[^!#$%&'*+\-.^_`|~0-9A-Za-z]")
 
 logger = logging.getLogger(__name__)
 
 
 def _body_close_index(content: str) -> int | None:
+    assert_instance(content, str, 'content')
+
     index = None
 
     for match in _BODY_CLOSE_PATTERN.finditer(content):
@@ -60,6 +67,8 @@ def _csp_nonce(request: HttpRequest) -> str | None:
 
 
 def _is_injectable(response: HttpResponse) -> bool:
+    assert_instance(response, HttpResponseBase, 'response')
+
     if not is_html_response(response):
         return False
 
@@ -72,7 +81,18 @@ def _is_injectable(response: HttpResponse) -> bool:
     return len(response.content) <= INJECTABLE_CONTENT_MAX
 
 
+def _script_name(request: HttpRequest) -> str:
+    script_name = request.META.get('SCRIPT_NAME', '')
+
+    if not isinstance(script_name, str):
+        return ''
+
+    return escape(iri_to_uri(script_name.rstrip('/')))
+
+
 def _server_timing_entries(context: KaleidoscopeContext) -> list[str]:
+    assert_instance(context, KaleidoscopeContext, 'context')
+
     entries = []
 
     for panel in context.panels:
@@ -92,6 +112,9 @@ def _server_timing_entries(context: KaleidoscopeContext) -> list[str]:
 
 
 def _server_timing_panel_entries(panel: Panel, context: KaleidoscopeContext) -> list[str]:
+    assert_instance(panel, Panel, 'panel')
+    assert_instance(context, KaleidoscopeContext, 'context')
+
     entries = []
 
     for metric in panel.get_server_timing(context):
@@ -174,11 +197,23 @@ def server_timing_entry(name: str, duration: float, description: str) -> str | N
 
 
 class ResponseInjector:
-    def __init__(self) -> None:
+    def __init__(self, panel_ids: tuple[str, ...]) -> None:
+        if not isinstance(panel_ids, tuple):
+            message = f'panel_ids must be a tuple, not {type(panel_ids).__name__}'
+            raise TypeError(message)
+
+        if len(panel_ids) > PANELS_MAX:
+            message = f'the shell names at most {PANELS_MAX} panels, not {len(panel_ids)}'
+            raise ValueError(message)
+
+        if not all(isinstance(panel_id, str) for panel_id in panel_ids):
+            message = f'panel_ids must hold text: {panel_ids!r}'
+            raise TypeError(message)
+
         template_path = TEMPLATE_DIR / 'shell.html'
         template = template_path.read_text(encoding='utf-8')
 
-        if _SCRIPT_PATH not in template:
+        if _SCRIPT_SOURCE not in template:
             message = f'the shell at {template_path} never loads {_SCRIPT_PATH}'
             raise RuntimeError(message)
 
@@ -190,10 +225,14 @@ class ResponseInjector:
             message = f'the shell at {template_path} has no {_HOST_OPENING!r} for the launch token'
             raise RuntimeError(message)
 
-        host = f'{_HOST_OPENING} data-launch="{escape(launch_token())}"'
+        launch = escape(launch_token())
+        panels = escape(json.dumps(panel_ids))
+        host = f'{_HOST_OPENING} data-launch="{launch}" data-panels="{panels}"'
         self._shell_template = template.replace(_HOST_OPENING, host)
 
     def _inject(self, request: HttpRequest, response: HttpResponse) -> None:
+        assert_instance(response, HttpResponseBase, 'response')
+
         if not _is_injectable(response):
             return
 
@@ -222,6 +261,9 @@ class ResponseInjector:
         response['Content-Length'] = len(encoded)
 
     def _server_timing_add(self, response: HttpResponse, context: KaleidoscopeContext) -> None:
+        assert_instance(response, HttpResponseBase, 'response')
+        assert_instance(context, KaleidoscopeContext, 'context')
+
         entries = _server_timing_entries(context)
 
         if not entries:
@@ -237,11 +279,16 @@ class ResponseInjector:
 
     def _shell_build(self, request: HttpRequest) -> str:
         nonce = _csp_nonce(request)
+        script_name = _script_name(request)
+        shell = self._shell_template
+
+        if script_name:
+            shell = shell.replace(_SCRIPT_SOURCE, f'src="{script_name}{_SCRIPT_PATH}"')
 
         if nonce is None:
-            return self._shell_template
+            return shell
 
-        return self._shell_template.replace(_SCRIPT_OPENING, f'<script nonce="{escape(nonce)}" ')
+        return shell.replace(_SCRIPT_OPENING, f'<script nonce="{escape(nonce)}" ')
 
     def process(
         self,

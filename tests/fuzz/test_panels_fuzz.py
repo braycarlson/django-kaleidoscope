@@ -31,7 +31,7 @@ from tests.fuzz.strategies import (
     json_strict_load,
 )
 from tests.simulation.oracle import cache_call_expected
-from tests.testapp.work import CacheOperation, WorkPlan
+from tests.testapp.work import CACHE_OPERATIONS_MAX, CacheOperation, WorkPlan
 from tests.toolbar import panel_data
 
 
@@ -88,6 +88,9 @@ CACHE_OPERATIONS = st.one_of(
 
 
 def _secret_nested(depth: int, name: str) -> object:
+    assert depth >= 0
+    assert len(name) > 0
+
     value: object = {name: CANARY, 'visible': 'shown'}
 
     for index in range(depth):
@@ -102,6 +105,8 @@ def _secret_nested(depth: int, name: str) -> object:
 def test_cache_panel_reports_each_call_and_its_hit_like_a_model(
     operations: list[CacheOperation],
 ) -> None:
+    assert len(operations) <= CACHE_OPERATIONS_MAX
+
     cache.clear()
 
     client = Client(raise_request_exception=True)
@@ -122,12 +127,18 @@ def test_cache_panel_reports_each_call_and_its_hit_like_a_model(
     keywords=st.dictionaries(st.text(max_size=8), VALUES_NESTED, max_size=3),
 )
 def test_cache_arguments_are_formatted_within_their_bound(arguments: list, keywords: dict) -> None:
+    assert isinstance(arguments, list)
+    assert isinstance(keywords, dict)
+
     text = _arguments_text(tuple(arguments), keywords)
 
     assert len(text) <= FORMAT_ARGS_LENGTH_MAX + len('...')
 
 
 def _static_references(content: str, static_url: str | None) -> list[str]:
+    assert isinstance(content, str)
+    assert static_url in (None, *STATIC_URLS)
+
     if not static_url:
         return []
 
@@ -145,6 +156,10 @@ def _static_references(content: str, static_url: str | None) -> list[str]:
 @example(depth=0, name='DB_PASSWD', noise={})
 @example(depth=1, name='ssh_passphrase', noise={})
 def test_settings_never_show_a_secret_at_any_depth(depth: int, name: str, noise: dict) -> None:
+    assert depth >= 0
+    assert len(name) > 0
+    assert isinstance(noise, dict)
+
     value = {'nested': _secret_nested(depth, name), **noise}
     shown = _setting_serialized('SERVICE', value)
     text = json.dumps(shown, allow_nan=False)
@@ -168,6 +183,10 @@ def test_query_store_matches_a_reference_model(
     entries: list[tuple[bool, list[str]]],
     stored_max: int,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(entries, list)
+    assert stored_max >= 1
+
     monkeypatch.setattr(store_module, 'REQUESTS_STORED_MAX', stored_max)
 
     query_store = QueryStore()
@@ -224,6 +243,8 @@ def test_query_store_matches_a_reference_model(
 @given(header_value=TEXTS_HOSTILE)
 @pytest.mark.django_db
 def test_request_panel_data_is_always_strict_json(header_value: str) -> None:
+    assert isinstance(header_value, str)
+
     client = Client(raise_request_exception=True)
 
     client.get('/plain/', headers={'X-Custom': header_value})
@@ -239,6 +260,8 @@ def test_request_panel_data_is_always_strict_json(header_value: str) -> None:
 @example(sql='SELECT * FROM book WHERE id IN (' + ', '.join(['1'] * 20_000) + ')')
 @example(sql='\x00')
 def test_sql_normalized_answers_the_same_text_for_any_input(sql: str) -> None:
+    assert isinstance(sql, str)
+
     normalized = _sql_normalized(sql)
 
     assert isinstance(normalized, str)
@@ -279,6 +302,9 @@ def test_static_paths_used_finds_each_reference_once_and_whole(
     content: str,
     static_url: str | None,
 ) -> None:
+    assert isinstance(content, str)
+    assert static_url in (None, *STATIC_URLS)
+
     used = _static_paths_used(content, static_url or '')
 
     assert used == _static_references(content, static_url)

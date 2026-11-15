@@ -1,5 +1,8 @@
 import { ref, computed, shallowRef, type Ref, type ComputedRef, type Component } from 'vue';
-import { json_fetch } from '../services/api';
+import { assert } from '../assert';
+import { PANELS_MAX } from '../constants';
+import { json_fetch, toolbar_url } from '../services/api';
+import { STORAGE_VALUE_LENGTH_MAX } from '../services/storage';
 import type { PanelMeta, PanelRegistry } from '../types';
 
 interface UsePanelsReturn {
@@ -14,6 +17,9 @@ interface UsePanelsReturn {
 }
 
 function component_find(panel_registry: PanelRegistry, panel_id: string | null): Component | null {
+    assert(Object.keys(panel_registry).length > 0, 'the panel registry is empty');
+    assert(panel_id !== '', 'the panel id is empty');
+
     if (panel_id === null) return null;
     if (!Object.hasOwn(panel_registry, panel_id)) return null;
 
@@ -34,9 +40,15 @@ function panel_data_fetcher(
     panel_data: Ref<Record<string, unknown> | null>,
     panel_error: Ref<string | null>,
 ): (panel_id: string) => void {
+    assert(panel_active.value === null, 'the fetcher starts on an open panel');
+    assert(panel_data.value === null, 'the fetcher starts with panel data');
+    assert(panel_error.value === null, 'the fetcher starts with a panel error');
+
     let sequence_data = 0;
 
     function panel_data_fetch(panel_id: string) {
+        assert(panel_id.length > 0, 'the panel id is empty');
+
         if (panel_active.value !== panel_id) {
             throw new Error('only the active panel fetches its data, not ' + panel_id);
         }
@@ -44,9 +56,11 @@ function panel_data_fetcher(
         sequence_data += 1;
 
         const sequence = sequence_data;
-        const url = '/__kaleidoscope__/panels/' + panel_id + '/data/';
+        const url = toolbar_url('panels/' + panel_id + '/data/');
 
         json_fetch<Record<string, unknown>>(url).then(function(data) {
+            assert(!Array.isArray(data), 'the panel data is a list');
+
             if (sequence !== sequence_data) return;
             if (panel_active.value !== panel_id) return;
 
@@ -63,8 +77,70 @@ function panel_data_fetcher(
     return panel_data_fetch;
 }
 
+export function panel_ids_read(raw: string): string[] {
+    assert(raw.length <= STORAGE_VALUE_LENGTH_MAX, 'the panel ids outgrow their storage');
+
+    const ids: string[] = [];
+    let parsed: unknown;
+
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        return ids;
+    }
+
+    if (!Array.isArray(parsed)) return ids;
+
+    for (const id of parsed.slice(0, PANELS_MAX)) {
+        if (typeof id !== 'string') continue;
+        if (id === '') continue;
+        if (ids.includes(id)) continue;
+
+        ids.push(id);
+    }
+
+    return ids;
+}
+
+export function panel_registry_build(
+    panel_views: PanelRegistry,
+    panel_ids: readonly string[],
+    panel_view_fallback: Component,
+): PanelRegistry {
+    assert(Object.keys(panel_views).length <= PANELS_MAX, 'the panel views overrun their limit');
+    assert(!panel_ids.includes(''), 'a panel id is empty');
+
+    assert(
+        !Object.values(panel_views).includes(panel_view_fallback),
+        'the fallback view is a dedicated view',
+    );
+
+    const count = panel_ids.length;
+
+    if (count > PANELS_MAX) {
+        throw new RangeError('a registry names at most ' + PANELS_MAX + ' panels, not ' + count);
+    }
+
+    const entries = panel_ids.filter(function(panel_id) {
+        assert(panel_id.length > 0, 'the panel id is empty');
+
+        return !Object.hasOwn(panel_views, panel_id);
+    }).map(function(panel_id): [string, Component] {
+        assert(!Object.hasOwn(panel_views, panel_id), 'the panel has a dedicated view');
+
+        return [panel_id, panel_view_fallback];
+    });
+
+    return { ...panel_views, ...Object.fromEntries(entries) };
+}
+
 function panel_title_find(panels: PanelMeta[], panel_id: string | null): string {
+    assert(panels.length <= PANELS_MAX, 'the panels overrun their limit');
+    assert(panel_id !== '', 'the panel id is empty');
+
     const panel = panels.find(function(candidate) {
+        assert(candidate.id.length > 0, 'the candidate panel has no id');
+
         return candidate.id === panel_id;
     });
 
@@ -85,6 +161,8 @@ function panel_valid(value: unknown): value is PanelMeta {
 }
 
 function panels_disabled_mirror(panels: PanelMeta[]): Record<string, boolean> {
+    assert(panels.length <= PANELS_MAX, 'the panels overrun their limit');
+
     const mirrored: Record<string, boolean> = {};
 
     for (const panel of panels) {
@@ -115,6 +193,13 @@ export function use_panels(
     panel_registry: PanelRegistry,
     panels_disabled: Ref<Record<string, boolean>>,
 ): UsePanelsReturn {
+    assert(Object.keys(panel_registry).length > 0, 'the panel registry is empty');
+
+    assert(
+        Object.keys(panels_disabled.value).length <= PANELS_MAX,
+        'the disabled panels overrun their limit',
+    );
+
     const panel_active = ref<string | null>(null);
     const panels_available = ref<PanelMeta[]>([]);
     const panel_data = shallowRef<Record<string, unknown> | null>(null);
@@ -136,7 +221,9 @@ export function use_panels(
 
         const sequence = sequence_metadata;
 
-        return json_fetch('/__kaleidoscope__/panels/').then(function(data) {
+        return json_fetch(toolbar_url('panels/')).then(function(data) {
+            assert(data !== undefined, 'the panel metadata is undefined');
+
             const panels = panels_read(data);
 
             if (sequence !== sequence_metadata) return;

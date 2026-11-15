@@ -10,6 +10,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.module_loading import import_string
 
+from django_kaleidoscope.assertion import assert_instance
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 
@@ -38,6 +39,10 @@ logger = logging.getLogger(__name__)
 
 
 def _panel_built(path: str) -> Panel:
+    if not isinstance(path, str):
+        message = f'KALEIDOSCOPE_PANELS entry {path!r} is not a dotted path'
+        raise ImproperlyConfigured(message)
+
     cls = import_string(path)
 
     if not isinstance(cls, type):
@@ -52,6 +57,8 @@ def _panel_built(path: str) -> Panel:
 
 
 def _panels_keyed(panels: list[Panel]) -> dict[str, Panel]:
+    assert_instance(panels, list, 'panels')
+
     keyed: dict[str, Panel] = {}
 
     for panel in panels:
@@ -116,15 +123,6 @@ class PanelRegistry:
 
         return enabled
 
-    def _hook_arguments_validate(self, request: object, context: object) -> None:
-        if not isinstance(request, HttpRequest):
-            message = f'request must be an HttpRequest: {type(request).__name__}'
-            raise TypeError(message)
-
-        if not isinstance(context, KaleidoscopeContext):
-            message = f'context must be a KaleidoscopeContext: {type(context).__name__}'
-            raise TypeError(message)
-
     def _installed_sync(self) -> None:
         active = self._active()
 
@@ -150,6 +148,8 @@ class PanelRegistry:
             panel.enabled = False
 
     def _registered_validate(self, panels: list[Panel]) -> None:
+        assert_instance(panels, list, 'panels')
+
         for panel in panels:
             if self._panels.get(panel.panel_id) is not panel:
                 message = f'the panel {panel.panel_id!r} is not registered'
@@ -163,7 +163,18 @@ class PanelRegistry:
         with self._lock:
             return self._active()
 
+    def assert_hook_arguments(self, request: object, context: object) -> None:
+        if not isinstance(request, HttpRequest):
+            message = f'request must be an HttpRequest: {type(request).__name__}'
+            raise TypeError(message)
+
+        if not isinstance(context, KaleidoscopeContext):
+            message = f'context must be a KaleidoscopeContext: {type(context).__name__}'
+            raise TypeError(message)
+
     def enabled_set(self, panel: Panel, *, enabled: bool) -> None:
+        assert_instance(panel, Panel, 'panel')
+
         if not isinstance(enabled, bool):
             message = f'enabled must be a bool: {enabled!r}'
             raise TypeError(message)
@@ -199,7 +210,9 @@ class PanelRegistry:
         context: KaleidoscopeContext,
         panels: list[Panel],
     ) -> None:
-        self._hook_arguments_validate(request, context)
+        self.assert_hook_arguments(request, context)
+        assert_instance(panels, list, 'panels')
+
         self._registered_validate(panels)
 
         hooks = [panel for panel in panels if isinstance(panel, RequestHook)]
@@ -224,7 +237,9 @@ class PanelRegistry:
             message = f'response must be an HttpResponseBase: {type(response).__name__}'
             raise TypeError(message)
 
-        self._hook_arguments_validate(request, context)
+        self.assert_hook_arguments(request, context)
+        assert_instance(panels, list, 'panels')
+
         self._registered_validate(panels)
 
         hooks = [panel for panel in reversed(panels) if isinstance(panel, ResponseHook)]

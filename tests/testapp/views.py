@@ -3,12 +3,14 @@ from __future__ import annotations
 import asyncio
 
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from asgiref.sync import sync_to_async
 from django.http import HttpResponse
 from django.shortcuts import render
 
 from tests.testapp import work
+from tests.testapp.converters import Color
 from tests.testapp.models import Author
 from tests.testapp.work import (
     SPIN_MS,
@@ -24,11 +26,7 @@ from tests.testapp.work import (
 )
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from django.http import HttpRequest
-
-    from tests.testapp.converters import Color
 
 
 PAGE_DOCUMENT = (
@@ -56,6 +54,8 @@ def body_view(request: HttpRequest) -> HttpResponse:
 
 
 def color_view(request: HttpRequest, color: Color) -> HttpResponse:
+    assert isinstance(color, Color)
+
     _ = request
     document = PAGE_DOCUMENT.replace('plain', color.name)
 
@@ -99,6 +99,8 @@ def spin_view(request: HttpRequest) -> HttpResponse:
 
 
 def uuid_view(request: HttpRequest, identifier: UUID) -> HttpResponse:
+    assert isinstance(identifier, UUID)
+
     _ = request
     document = PAGE_DOCUMENT.replace('plain', str(identifier))
 

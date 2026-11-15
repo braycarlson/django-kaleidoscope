@@ -84,8 +84,20 @@ def test_patching_refuses_an_owner_or_a_name_of_the_wrong_kind(
     name: object,
     pattern: str,
 ) -> None:
+    assert isinstance(owner, type) != isinstance(name, str)
+    assert len(pattern) > 0
+
     with pytest.raises(TypeError, match=pattern):
         method_patch(owner, name, _wrapper_marked_build)  # ty:ignore[invalid-argument-type]
+
+
+def test_unpatching_a_method_the_class_does_not_define_changes_nothing() -> None:
+    target = _target_built()
+    namespace = dict(vars(target))
+
+    method_unpatch(target, '__repr__')
+
+    assert dict(vars(target)) == namespace
 
 
 def test_unpatching_refuses_an_owner_that_is_no_class() -> None:

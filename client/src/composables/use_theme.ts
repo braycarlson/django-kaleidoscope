@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { assert } from '../assert';
 import { storage_read, storage_write } from '../services/storage';
 
 export type Theme = 'dark' | 'light';
@@ -15,6 +16,8 @@ function load_theme(): Theme {
 }
 
 function save_theme(value: Theme) {
+    assert(value === theme.value, 'the saved theme is not the shown theme');
+
     void storage_write(STORAGE_KEY, value);
 }
 

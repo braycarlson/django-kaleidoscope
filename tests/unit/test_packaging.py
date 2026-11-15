@@ -31,6 +31,8 @@ SHIPPED_DIRECTORIES = frozenset({
 
 
 def _project_copied(target: Path) -> None:
+    assert target.is_dir()
+
     ignored = shutil.ignore_patterns('__pycache__', 'coverage', 'node_modules')
 
     for name in (*PACKAGE_DIRECTORIES, 'client'):
@@ -47,6 +49,8 @@ def _project_copied(target: Path) -> None:
 
 @pytest.fixture(scope='module')
 def wheel_names(tmp_path_factory: pytest.TempPathFactory) -> list[str]:
+    assert isinstance(tmp_path_factory, pytest.TempPathFactory)
+
     uv = shutil.which('uv')
 
     if uv is None:
@@ -70,6 +74,8 @@ def wheel_names(tmp_path_factory: pytest.TempPathFactory) -> list[str]:
 
 
 def test_the_wheel_ships_only_the_package_and_its_assets(wheel_names: list[str]) -> None:
+    assert len(wheel_names) > 0
+
     shipped = [Path(name) for name in wheel_names if name.split('/')[0] in PACKAGE_DIRECTORIES]
     python_directories = {path.parent.as_posix() for path in shipped if path.suffix == '.py'}
     assets = {path.as_posix() for path in shipped if path.suffix != '.py'}
@@ -79,6 +85,8 @@ def test_the_wheel_ships_only_the_package_and_its_assets(wheel_names: list[str])
 
 
 def test_the_wheel_ships_no_frontend_source_or_dependencies(wheel_names: list[str]) -> None:
+    assert len(wheel_names) > 0
+
     leaked = [name for name in wheel_names if any(marker in name for marker in FRONTEND_MARKERS)]
 
     assert leaked == []

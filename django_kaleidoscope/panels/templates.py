@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from django.http import HttpRequest, JsonResponse
 from django.template import Context, Template
 
+from django_kaleidoscope.assertion import assert_instance
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 from django_kaleidoscope.patch import is_patched, method_patch, method_unpatch, patch_marked
@@ -94,6 +95,10 @@ def _render_timed(
     *,
     renders: list[TemplateRender],
 ) -> str:
+    assert_instance(template, Template, 'template')
+    assert_instance(context, Context, 'context')
+    assert_instance(renders, list, 'renders')
+
     try:
         items = _context_items(context)
     except Exception:
@@ -127,6 +132,9 @@ def _render_wrapper_build(original: Callable) -> Callable:
 
     @functools.wraps(original)
     def render_tracked(template: Template, context: Context) -> str:
+        assert_instance(template, Template, 'template')
+        assert_instance(context, Context, 'context')
+
         renders = _collecting.get(None)
 
         if renders is None:

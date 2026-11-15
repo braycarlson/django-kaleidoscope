@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { fetch_fake_create, settled, type FetchFake } from '../support/fetch';
@@ -30,10 +30,17 @@ const QUERIES = Object.freeze({
 });
 
 function width_set(width: number) {
+    assert(width > 0, 'the window width is not positive');
+
     const descriptor = { configurable: true, value: width, writable: true };
 
     Object.defineProperty(window, 'innerWidth', descriptor);
 }
+
+const PANELS_CUSTOM = Object.freeze([
+    { enabled: true, id: 'timer', isolate: false, summary: '', title: 'Timer' },
+    { enabled: true, id: 'headers', isolate: false, summary: '2 in', title: 'Header Count' },
+]);
 
 const PANELS_ISOLATED = Object.freeze([
     { enabled: true, id: 'timer', isolate: false, summary: '', title: 'Timer' },
@@ -57,7 +64,12 @@ interface AppTransitions {
 async function app_mount(
     width: number,
     panels: readonly object[] = PANELS,
+    props: Record<string, unknown> = {},
 ): Promise<{ fake: FetchFake; wrapper: VueWrapper }> {
+    assert(width > 0, 'the window width is not positive');
+    assert(panels.length > 0, 'the panel list is empty');
+    assert(Object.keys(props).length <= 2, 'the props name more than launch and panels');
+
     const fake = fetch_fake_create();
 
     localStorage.clear();
@@ -66,7 +78,8 @@ async function app_mount(
     vi.resetModules();
 
     const module = await import('../../src/App.vue');
-    const wrapper = mount(module.default as Component, { attachTo: document.body }) as VueWrapper;
+    const options = { attachTo: document.body, props: props };
+    const wrapper = mount(module.default as Component, options) as VueWrapper;
 
     await flushPromises();
 
@@ -105,6 +118,39 @@ describe('App', function() {
         wrapper.unmount();
     });
 
+    it('opens a panel that has no dedicated view in the generic view', async function() {
+        const props = { panels: ['timer', 'headers'] };
+        const { fake, wrapper } = await app_mount(1280, PANELS_CUSTOM, props);
+
+        await wrapper.get('[data-ks-panel="headers"]').trigger('click');
+        fake.take('/panels/headers/data/').resolve(200, { path: '/books/' });
+        await settled();
+
+        const panel = wrapper.get('[data-ks="panel"]');
+
+        expect(panel.text()).not.toContain('Loading...');
+        expect(panel.get('tbody').text()).toBe('path/books/');
+
+        wrapper.unmount();
+    });
+
+    it('refuses a transition that none of its controls can ask for', async function() {
+        const { wrapper } = await app_mount(1280);
+        const app = wrapper.vm as unknown as AppTransitions;
+
+        expect(app.strip_open).toThrow('the strip opens only from the collapsed tab, not strip');
+        expect(app.overlay_close).toThrow('only an open panel can be closed');
+        expect(app.strip_return).toThrow('only an open panel returns to the strip');
+
+        app.strip_close();
+
+        expect(app.strip_close).toThrow('a collapsed toolbar has no strip to close');
+
+        wrapper.unmount();
+    });
+});
+
+describe('App panel list', function() {
     it('reloads the panel and the panel list when the panel asks for a refresh', async function() {
         const { fake, wrapper } = await app_mount(1280);
 
@@ -115,7 +161,11 @@ describe('App', function() {
         fake.take('/queries/action/clear/').resolve(200, { success: true });
         await settled();
 
-        expect(fake.pending.map(function(request) { return request.url; })).toEqual([
+        expect(fake.pending.map(function(request) {
+            assert(request.url.length > 0, 'the request has no url');
+
+            return request.url;
+        })).toEqual([
             '/__kaleidoscope__/panels/queries/data/',
             '/__kaleidoscope__/panels/',
         ]);
@@ -137,21 +187,6 @@ describe('App', function() {
 
         expect(saved.disabled).toEqual({ memory: true, profiling: false, timer: false });
         expect(wrapper.get('[data-ks-toggle="memory"]').attributes('aria-checked')).toBe('false');
-
-        wrapper.unmount();
-    });
-
-    it('refuses a transition that none of its controls can ask for', async function() {
-        const { wrapper } = await app_mount(1280);
-        const app = wrapper.vm as unknown as AppTransitions;
-
-        expect(app.strip_open).toThrow('the strip opens only from the collapsed tab, not strip');
-        expect(app.overlay_close).toThrow('only an open panel can be closed');
-        expect(app.strip_return).toThrow('only an open panel returns to the strip');
-
-        app.strip_close();
-
-        expect(app.strip_close).toThrow('a collapsed toolbar has no strip to close');
 
         wrapper.unmount();
     });

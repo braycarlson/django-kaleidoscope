@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import SignalsPanel from '../../../src/components/panels/SignalsPanel.vue';
 import { vue_reports } from '../../support/setup';
+
+const SEND_GROUPS_MAX = 1_024;
 
 const SITE = Object.freeze({
     file: '/app/views.py',
@@ -12,6 +14,8 @@ const SITE = Object.freeze({
 });
 
 function send_build(overrides: Record<string, unknown> = {}) {
+    assert(Object.keys(overrides).length <= 8, 'the overrides outnumber the send fields');
+
     return {
         count: 3,
         duration_ms: 12.5,
@@ -26,6 +30,9 @@ function send_build(overrides: Record<string, unknown> = {}) {
 }
 
 function data_build(sends: unknown[], overrides: Record<string, unknown> = {}) {
+    assert(sends.length <= SEND_GROUPS_MAX, 'the sends outnumber the send groups kept');
+    assert(Object.keys(overrides).length <= 6, 'the overrides outnumber the data fields');
+
     return {
         count: 0,
         send_count: 3,
@@ -38,16 +45,24 @@ function data_build(sends: unknown[], overrides: Record<string, unknown> = {}) {
 }
 
 function panel_mount(data: Record<string, unknown>): VueWrapper {
+    assert(Object.keys(data).length > 0, 'the panel data is empty');
+
     return mount(SignalsPanel as Component, { props: { data: data } }) as VueWrapper;
 }
 
 function sections_of(wrapper: VueWrapper): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.findAllComponents({ name: 'CollapsibleSection' }).map(function(section) {
+        assert(section.exists(), 'the section is unmounted');
+
         return String(section.props('title'));
     });
 }
 
 function reported_by(data: Record<string, unknown>): string {
+    assert(Object.keys(data).length > 0, 'the panel data is empty');
+
     let thrown = '';
 
     try {
@@ -62,12 +77,18 @@ function reported_by(data: Record<string, unknown>): string {
 describe('SignalsPanel sends', function() {
     it('shows each signal the page sent with its sender, count, time, and errors', function() {
         const wrapper = panel_mount(data_build([send_build()]));
-        const cells = wrapper.findAll('tbody tr td').map(function(cell) { return cell.text(); });
+
+        const cells = wrapper.findAll('tbody tr td').map(function(cell) {
+            assert(cell.exists(), 'the cell is missing');
+
+            return cell.text();
+        });
 
         expect(wrapper.text()).toContain('Sends3');
         expect(wrapper.text()).toContain('Send Time12.5 ms');
         expect(sections_of(wrapper)).toEqual(['Sent', 'Signals']);
         expect(cells).toEqual(['shelved', 'app.models.Book', '3', '12.50 ms', '1']);
+        expect(wrapper.get('span.text-ks-danger').text()).toBe('1');
     });
 
     it('expands a send into where it was sent and the receivers that ran', async function() {
@@ -119,6 +140,8 @@ describe('SignalsPanel send filters and marks', function() {
         await input.setValue('loan');
 
         const names = wrapper.findAll('tbody tr td:first-child').map(function(cell) {
+            assert(cell.exists(), 'the cell is missing');
+
             return cell.text();
         });
 
@@ -129,8 +152,8 @@ describe('SignalsPanel send filters and marks', function() {
         const slow = send_build({ duration_ms: 40, errors: 0 });
         const wrapper = panel_mount(data_build([slow]));
 
-        expect(wrapper.find('span.text-orange-500').text()).toBe('40.00 ms');
-        expect(wrapper.find('span.text-red-500').exists()).toBe(false);
+        expect(wrapper.find('span.text-ks-warning').text()).toBe('40.00 ms');
+        expect(wrapper.find('span.text-ks-danger').exists()).toBe(false);
     });
 
     it('leaves the sent section out when the page sent nothing', function() {

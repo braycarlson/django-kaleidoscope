@@ -50,5 +50,10 @@ def test_context_refuses_a_field_of_the_wrong_kind(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert field in KaleidoscopeContext.__dataclass_fields__
+    assert value is not getattr(KaleidoscopeContext(), field)
+    assert issubclass(error, Exception)
+    assert pattern.startswith(field)
+
     with pytest.raises(error, match=pattern):
         KaleidoscopeContext(**{field: value})

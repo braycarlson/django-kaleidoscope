@@ -135,28 +135,28 @@ function on_drag_end() {
         class="flex flex-col bg-ks-strip backdrop-blur-md shrink-0"
         :class="[
             is_mobile ? 'w-full' : 'w-64 min-w-[256px]',
-            side === 'right' ? 'border-l border-ks-tab' : 'border-r border-ks-tab',
+            side === 'right' ? 'border-l border-ks-line' : 'border-r border-ks-line',
         ]"
     >
         <div
-            class="flex items-center px-3.5 py-3 shrink-0 border-b border-ks-tab"
+            class="flex items-center px-3.5 py-3 shrink-0 border-b border-ks-divider"
         >
             <button
                 type="button"
                 data-ks="theme"
                 :aria-label="theme === 'dark' ? 'Use the light theme' : 'Use the dark theme'"
-                class="w-8 h-8 -ml-1 shrink-0 flex items-center justify-center cursor-pointer text-ks-strip-icon hover:text-ks-strip-hi transition-colors"
+                class="w-8 h-8 -ml-1 shrink-0 flex items-center justify-center cursor-pointer text-ks-muted hover:text-ks-text transition-colors"
                 @click="emit('theme_toggle')"
             >
                 <Sun v-if="theme === 'dark'" :size="14" />
                 <Moon v-else :size="14" />
             </button>
-            <span class="flex-1 text-center text-[15px] tracking-[0.15em] text-ks-brand cursor-pointer -my-3 py-3" @click="emit('close')">Kaleidoscope</span>
+            <span class="flex-1 text-center text-[15px] tracking-[0.15em] ks-brand cursor-pointer -my-3 py-3" @click="emit('close')">Kaleidoscope</span>
             <button
                 type="button"
                 data-ks="strip-close"
                 aria-label="Collapse the toolbar"
-                class="w-8 h-8 -mr-1 shrink-0 flex items-center justify-center cursor-pointer text-ks-strip-icon hover:text-ks-strip-hi transition-colors"
+                class="w-8 h-8 -mr-1 shrink-0 flex items-center justify-center cursor-pointer text-ks-muted hover:text-ks-text transition-colors"
                 @click="emit('close')"
             >
                 <X :size="14" />
@@ -164,11 +164,11 @@ function on_drag_end() {
         </div>
 
         <div v-if="is_isolated" class="mx-3 mt-3 relative">
-            <div class="px-3 py-2.5 bg-ks-warn border border-ks-warn rounded-sm text-[11px] text-center leading-relaxed flex items-center justify-center gap-1.5">
-                <span class="font-semibold text-orange-400">Isolation Mode</span>
+            <div class="px-3 py-2.5 bg-ks-caution/10 border border-ks-caution/30 rounded-sm text-[11px] text-center leading-relaxed flex items-center justify-center gap-1.5">
+                <span class="font-semibold text-ks-caution">Isolation Mode</span>
                 <div class="group inline-flex items-center">
-                    <Info :size="13" class="text-orange-400/50 group-hover:text-orange-400 cursor-help" />
-                    <div class="absolute top-full left-0 right-0 mt-1 px-3 py-2.5 bg-ks-header border border-ks-tab rounded-sm text-[11px] text-ks-strip leading-relaxed hidden group-hover:block pointer-events-none z-10">
+                    <Info :size="13" class="text-ks-caution/60 group-hover:text-ks-caution cursor-help" />
+                    <div class="absolute top-full left-0 right-0 mt-1 px-3 py-2.5 bg-ks-header border border-ks-line rounded-sm text-[11px] text-ks-soft leading-relaxed hidden group-hover:block pointer-events-none z-10">
                         An isolated panel is enabled, so it runs alone and the other panels record nothing new until it is turned off.
                         This keeps their instrumentation out of its measurement, and enabling another isolated panel turns this one off.
                     </div>
@@ -185,10 +185,10 @@ function on_drag_end() {
                 class="flex items-center gap-1 pr-3 transition-colors"
                 :class="[
                     panel_active === panel.id
-                        ? (side === 'right' ? 'border-l-[3px] border-purple-700' : 'border-r-[3px] border-purple-700') + ' bg-ks-strip-active'
-                        : (side === 'right' ? 'border-l-[3px]' : 'border-r-[3px]') + ' border-transparent hover:bg-ks-strip-hover',
+                        ? (side === 'right' ? 'border-l-[3px] border-ks-accent-fill' : 'border-r-[3px] border-ks-accent-fill') + ' bg-ks-accent/10'
+                        : (side === 'right' ? 'border-l-[3px]' : 'border-r-[3px]') + ' border-transparent hover:bg-ks-hover',
                     index_drag_over === index && index_drag !== index
-                        ? 'border-t border-t-purple-500'
+                        ? 'border-t border-t-ks-accent'
                         : '',
                     index_drag === index ? 'opacity-40' : '',
                     !is_enabled(panel.id) ? 'opacity-45' : '',
@@ -199,7 +199,7 @@ function on_drag_end() {
                 @drop="on_drop(index)"
                 @dragend="on_drag_end"
             >
-                <div class="px-1 cursor-grab text-ks-grip hover:text-ks-muted shrink-0 hidden sm:block">
+                <div class="px-1 cursor-grab text-ks-faint hover:text-ks-muted shrink-0 hidden sm:block">
                     <GripVertical :size="12" />
                 </div>
 
@@ -209,15 +209,15 @@ function on_drag_end() {
                     :class="[
                         is_mobile ? 'pl-3 sm:pl-0' : '',
                         is_enabled(panel.id)
-                            ? (panel_active === panel.id ? 'text-ks-strip-hi' : 'text-ks-strip hover:text-ks-strip-hi')
-                            : 'text-ks-strip-dim cursor-default',
+                            ? (panel_active === panel.id ? 'text-ks-text' : 'text-ks-soft hover:text-ks-text')
+                            : 'text-ks-faint cursor-default',
                     ]"
                     @click="on_click(panel)"
                 >
                     <span class="font-semibold">{{ panel.title }}</span>
-                    <span class="text-[11px] opacity-50">
+                    <span class="text-[11px] text-ks-muted">
                         <template v-if="is_paused(panel)">
-                            <span class="text-ks-warn-subtle italic">paused</span>
+                            <span class="text-ks-caution italic">paused</span>
                         </template>
                         <template v-else>
                             {{ panel.summary }}
@@ -232,33 +232,33 @@ function on_drag_end() {
                     :aria-checked="is_enabled(panel.id)"
                     :aria-label="'Enable ' + panel.title"
                     class="relative w-7 h-4 rounded-full transition-colors cursor-pointer shrink-0"
-                    :class="is_enabled(panel.id) ? 'bg-purple-600' : 'bg-ks-toggle-off'"
+                    :class="is_enabled(panel.id) ? 'bg-ks-accent-fill' : 'bg-ks-toggle'"
                     @click.stop="emit('toggle', panel.id)"
                 >
                     <div
-                        class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform"
+                        class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-ks-thumb transition-transform"
                         :class="{ 'translate-x-3': is_enabled(panel.id) }"
                     />
                 </button>
             </div>
         </div>
 
-        <div class="flex items-center shrink-0 border-t border-ks-tab">
+        <div class="flex items-center shrink-0 border-t border-ks-divider">
             <button
                 type="button"
                 data-ks="swap"
-                class="flex-1 flex items-center justify-center gap-2 px-3.5 py-3 cursor-pointer text-ks-strip-icon hover:text-ks-strip transition-colors"
+                class="flex-1 flex items-center justify-center gap-2 px-3.5 py-3 cursor-pointer text-ks-muted hover:text-ks-text transition-colors"
                 @click="emit('swap')"
             >
                 <PanelLeft v-if="side === 'right'" :size="14" />
                 <PanelRight v-else :size="14" />
                 <span class="text-[12px]">Move</span>
             </button>
-            <div class="w-px h-5 bg-ks-tab" />
+            <div class="w-px h-5 bg-ks-divider" />
             <button
                 type="button"
                 data-ks="collapse"
-                class="flex-1 flex items-center justify-center gap-2 px-3.5 py-3 cursor-pointer text-ks-strip-icon hover:text-ks-strip transition-colors"
+                class="flex-1 flex items-center justify-center gap-2 px-3.5 py-3 cursor-pointer text-ks-muted hover:text-ks-text transition-colors"
                 @click="emit('close')"
             >
                 <PanelLeftClose v-if="side === 'left'" :size="14" />

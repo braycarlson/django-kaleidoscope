@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 import { use_drag } from '../../src/composables/use_drag';
@@ -19,6 +19,8 @@ function host_render() {
 }
 
 function window_height_set(height: number) {
+    assert(height > 0, 'the window height is not positive');
+
     const descriptor = { configurable: true, value: height, writable: true };
 
     Object.defineProperty(window, 'innerHeight', descriptor);
@@ -51,11 +53,21 @@ function drag_mount(on_click: () => void): DragMounted {
 }
 
 function mouse(type: string, client_y: number): MouseEvent {
+    assert(type.startsWith('mouse'), 'the event is not a mouse event');
+    assert(Number.isFinite(client_y), 'the pointer position is not finite');
+
     return new MouseEvent(type, { bubbles: true, cancelable: true, clientY: client_y });
 }
 
 function touch(type: string, client_ys: number[]): TouchEvent {
-    const touches = client_ys.map(function(client_y) { return { clientY: client_y } as Touch; });
+    assert(type.startsWith('touch'), 'the event is not a touch event');
+    assert(client_ys.every(Number.isFinite), 'a touch position is not finite');
+
+    const touches = client_ys.map(function(client_y) {
+        assert(Number.isFinite(client_y), 'the touch position is not finite');
+
+        return { clientY: client_y } as Touch;
+    });
 
     return new TouchEvent(type, { cancelable: true, touches });
 }
@@ -85,6 +97,8 @@ describe('use_drag stored position', function() {
     });
 
     it.each(POSITIONS_UNFIT)('ignores a stored position that does not fit: %s', function(stored) {
+        assert(stored.length > 0, 'the stored position is empty');
+
         localStorage.setItem(STORAGE_KEY, stored);
 
         expect(drag_mount(vi.fn()).drag.tab_top.value).toBe(400);

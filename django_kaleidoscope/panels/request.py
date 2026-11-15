@@ -15,6 +15,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.module_loading import import_string
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 from django_kaleidoscope.patch import method_patch, method_unpatch, patch_marked
@@ -80,6 +81,9 @@ def _check_record(
     target: object,
     user: object,
 ) -> None:
+    assert_instance(log, PermissionLog, 'log')
+    assert_that(kind in PERMISSION_METHODS.values(), 'the check kind is unknown')
+
     if log.closed:
         return
 
@@ -114,6 +118,9 @@ def _check_record(
 
 
 def _check_name(arguments: tuple, keywords: dict) -> object:
+    assert_instance(arguments, tuple, 'arguments')
+    assert_instance(keywords, dict, 'keywords')
+
     if arguments:
         return arguments[0]
 
@@ -124,6 +131,8 @@ def _check_wrapper_build(original: Callable, *, kind: str) -> Callable:
     if not callable(original):
         message = f'original must be callable, not {type(original).__name__}'
         raise TypeError(message)
+
+    assert_that(kind in PERMISSION_METHODS.values(), 'the check kind is unknown')
 
     @functools.wraps(original)
     def check_tracked(user: object, *arguments: object, **keywords: object) -> object:

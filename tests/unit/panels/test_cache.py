@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
 
 from django.core.cache import cache, caches
+from django.core.cache.backends.locmem import LocMemCache
 from django.http import HttpResponse
+from django.test import Client, RequestFactory
 
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panels import cache as cache_panel
@@ -16,6 +19,7 @@ from django_kaleidoscope.panels.cache import (
     CachePanel,
     _arguments_text,
     _cache_patch,
+    _cache_unpatch,
     _caches_unpatch,
     _call_record,
     _call_tracked,
@@ -26,9 +30,6 @@ from django_kaleidoscope.panels.cache import (
 )
 
 from tests.toolbar import HEADERS_AJAX, panel_data, panel_toggle, panels_listed
-
-if TYPE_CHECKING:
-    from django.test import Client, RequestFactory
 
 
 class _CachePatchedConcurrently:
@@ -46,6 +47,9 @@ class _CachePatchedConcurrently:
 
 
 def _calls_recorded(toolbar_client: Client, operations: str) -> list[tuple[str, bool]]:
+    assert isinstance(toolbar_client, Client)
+    assert len(operations) > 0
+
     toolbar_client.get(f'/work/?cache={operations}')
 
     calls = panel_data(toolbar_client, 'cache')['calls']
@@ -55,6 +59,8 @@ def _calls_recorded(toolbar_client: Client, operations: str) -> list[tuple[str, 
 
 @pytest.mark.django_db
 def test_get_reports_a_miss_then_a_hit(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     recorded = _calls_recorded(toolbar_client, 'get:alpha,set:alpha,get:alpha')
 
     assert recorded == [('GET', False), ('SET', False), ('GET', True)]
@@ -62,6 +68,8 @@ def test_get_reports_a_miss_then_a_hit(toolbar_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_get_with_a_default_reports_a_miss_when_the_key_is_absent(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     recorded = _calls_recorded(toolbar_client, 'getd:alpha,set:alpha,getd:alpha')
 
     assert recorded == [('GET', False), ('SET', False), ('GET', True)]
@@ -69,6 +77,8 @@ def test_get_with_a_default_reports_a_miss_when_the_key_is_absent(toolbar_client
 
 @pytest.mark.django_db
 def test_get_reports_a_hit_on_a_cached_value_equal_to_the_default(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
 
     cache_panel._collecting.set([])
@@ -91,6 +101,8 @@ def test_get_reports_a_hit_on_a_cached_value_equal_to_the_default(toolbar_client
 
 @pytest.mark.django_db
 def test_has_key_reports_a_miss_when_the_key_is_absent(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     recorded = _calls_recorded(toolbar_client, 'has:alpha,set:alpha,has:alpha')
 
     assert recorded == [('HAS_KEY', False), ('SET', False), ('HAS_KEY', True)]
@@ -98,6 +110,8 @@ def test_has_key_reports_a_miss_when_the_key_is_absent(toolbar_client: Client) -
 
 @pytest.mark.django_db
 def test_get_or_set_is_one_call_that_misses_then_hits(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     recorded = _calls_recorded(toolbar_client, 'gos:alpha,gos:alpha')
 
     assert recorded == [('GET_OR_SET', False), ('GET_OR_SET', True)]
@@ -107,6 +121,8 @@ def test_get_or_set_is_one_call_that_misses_then_hits(toolbar_client: Client) ->
 def test_get_many_is_one_call_that_hits_only_when_every_key_is_found(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     recorded = _calls_recorded(toolbar_client, 'set:alpha,many:alpha.beta,set:beta,many:alpha.beta')
 
     assert recorded == [('SET', False), ('GET_MANY', False), ('SET', False), ('GET_MANY', True)]
@@ -114,6 +130,8 @@ def test_get_many_is_one_call_that_hits_only_when_every_key_is_found(
 
 @pytest.mark.django_db
 def test_writes_never_count_as_hits(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     recorded = _calls_recorded(toolbar_client, 'add:alpha,add:alpha,incr:alpha,del:alpha,clear')
 
     assert recorded == [
@@ -127,6 +145,8 @@ def test_writes_never_count_as_hits(toolbar_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_hits_and_misses_are_summed_over_reads_only(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?cache=get:alpha,set:alpha,get:alpha,has:beta,del:alpha')
 
     data = panel_data(toolbar_client, 'cache')
@@ -140,6 +160,8 @@ def test_hits_and_misses_are_summed_over_reads_only(toolbar_client: Client) -> N
 
 @pytest.mark.django_db
 def test_a_page_load_replaces_the_calls_and_ajax_appends(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?cache=set:alpha')
     toolbar_client.get('/work/?cache=get:alpha', headers=HEADERS_AJAX)
 
@@ -159,6 +181,9 @@ def test_ajax_calls_accumulate_only_up_to_the_maximum(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     monkeypatch.setattr(cache_panel, 'CACHE_CALLS_MAX', 5)
 
     toolbar_client.get('/plain/')
@@ -171,6 +196,8 @@ def test_ajax_calls_accumulate_only_up_to_the_maximum(
 
 @pytest.mark.django_db
 def test_a_failing_cache_call_is_recorded_and_still_raises(toolbar_client: Client) -> None:
+    assert toolbar_client.raise_request_exception is False
+
     response = toolbar_client.get('/work/?cache=incr:missing')
 
     assert response.status_code == 500
@@ -207,6 +234,8 @@ def test_cache_panel_summary_is_zero_before_any_call() -> None:
 
 @pytest.mark.django_db
 def test_cache_calls_outside_a_request_are_never_recorded(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
 
     cache.set('outside', 1)
@@ -220,6 +249,9 @@ def test_cache_calls_stop_recording_at_the_per_request_maximum(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     monkeypatch.setattr(cache_panel, 'CACHE_CALLS_MAX', 2)
 
     recorded = _calls_recorded(toolbar_client, 'get:alpha,get:beta,get:gamma')
@@ -265,6 +297,8 @@ def test_get_many_with_keys_of_unknown_length_hits_when_anything_is_found(
 
 @pytest.mark.django_db
 def test_cache_summary_counts_writes_that_neither_hit_nor_miss(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?cache=set:alpha,del:alpha')
 
     summaries = {panel['id']: panel['summary'] for panel in panels_listed(toolbar_client)}
@@ -301,6 +335,8 @@ def test_a_cache_without_weak_references_is_patched_but_never_tracked() -> None:
 
 @pytest.mark.django_db
 def test_isolation_removes_the_cache_wrappers_until_it_ends(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?cache=get:alpha')
     backend = caches['default']
 
@@ -359,6 +395,10 @@ def test_a_call_record_refuses_a_field_of_the_wrong_kind(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert len(overrides) > 0
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         _record(**overrides)
 
@@ -399,6 +439,10 @@ def test_patching_refuses_an_alias_that_is_no_name(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert isinstance(alias, int | str)
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     backend = _CacheBackend()
 
     with pytest.raises(error, match=pattern):
@@ -463,6 +507,9 @@ def test_cache_panel_refuses_more_calls_than_it_holds(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     monkeypatch.setattr(cache_panel, 'CACHE_CALLS_MAX', 1)
 
     panel = CachePanel()
@@ -513,3 +560,143 @@ def test_a_get_many_result_without_a_length_never_breaks_the_host_call(
     assert calls[0]['method'] == 'GET_MANY'
     assert calls[0]['hit'] is False
     assert 'could not tell whether a cache GET_MANY call hit' in caplog.text
+
+
+async def _cache_async_exercised(backend: LocMemCache) -> list[object]:
+    assert isinstance(backend, LocMemCache)
+
+    entries = {'alpha': 1, 'beta': 2}
+    keys = ['alpha', 'beta', 'gamma']
+    keys_deleted = ['alpha']
+
+    return [
+        await backend.aset_many(entries),
+        await backend.aget_many(keys),
+        await backend.ahas_key('alpha'),
+        await backend.aincr('alpha'),
+        await backend.adecr('beta'),
+        await backend.aget_or_set('gamma', 3),
+        await backend.adelete_many(keys_deleted),
+        await backend.aget_many(keys),
+    ]
+
+
+def test_async_cache_methods_answer_as_an_unpatched_cache_does() -> None:
+    plain = LocMemCache('kaleidoscope-async-plain', {})
+    patched = LocMemCache('kaleidoscope-async-patched', {})
+    calls: list[dict] = []
+
+    plain.clear()
+    patched.clear()
+    _cache_patch(patched, 'patched')
+    cache_panel._collecting.set(calls)
+
+    expected = asyncio.run(_cache_async_exercised(plain))
+    observed = asyncio.run(_cache_async_exercised(patched))
+
+    cache_panel._collecting.set(None)
+    _cache_unpatch(patched)
+
+    recorded = [(call['method'], call['hit']) for call in calls]
+
+    assert observed == expected
+    assert recorded == [
+        ('SET_MANY', False),
+        ('GET_MANY', False),
+        ('HAS_KEY', True),
+        ('INCR', False),
+        ('INCR', False),
+        ('GET_OR_SET', False),
+        ('DELETE_MANY', False),
+        ('GET_MANY', False),
+    ]
+
+
+async def _cache_async_get_exercised(backend: LocMemCache) -> list[object]:
+    assert isinstance(backend, LocMemCache)
+
+    return [
+        await backend.aget('alpha'),
+        await backend.aget('beta', 'fallback'),
+        await backend.aset('alpha', 1),
+        await backend.aget('alpha', 'fallback'),
+        await backend.aget('alpha', default=2),
+    ]
+
+
+def test_an_async_get_hits_only_when_the_key_is_found() -> None:
+    plain = LocMemCache('kaleidoscope-async-get-plain', {})
+    patched = LocMemCache('kaleidoscope-async-get-patched', {})
+    calls: list[dict] = []
+
+    plain.clear()
+    patched.clear()
+    _cache_patch(patched, 'patched')
+    cache_panel._collecting.set(calls)
+
+    expected = asyncio.run(_cache_async_get_exercised(plain))
+    observed = asyncio.run(_cache_async_get_exercised(patched))
+
+    cache_panel._collecting.set(None)
+    _cache_unpatch(patched)
+
+    recorded = [(call['method'], call['hit']) for call in calls]
+
+    assert observed == expected
+    assert recorded == [
+        ('GET', False),
+        ('GET', False),
+        ('SET', False),
+        ('GET', True),
+        ('GET', True),
+    ]
+
+
+def test_an_async_call_inside_a_tracked_call_is_not_recorded_on_its_own() -> None:
+    backend = LocMemCache('kaleidoscope-async-nested', {})
+    calls: list[dict] = []
+    nested: list[CacheMethod] = []
+
+    backend.clear()
+    _cache_patch(backend, 'nested')
+    cache_panel._collecting.set(calls)
+    token = cache_panel._active.set(nested)
+
+    asyncio.run(backend.aset('alpha', 1))
+
+    cache_panel._active.reset(token)
+    cache_panel._collecting.set(None)
+    _cache_unpatch(backend)
+
+    assert calls == []
+    assert nested[:1] == [CacheMethod.SET]
+    assert backend.get('alpha') == 1
+
+
+def test_a_failing_async_cache_call_is_recorded_and_still_raises() -> None:
+    backend = LocMemCache('kaleidoscope-async-failing', {})
+    calls: list[dict] = []
+
+    backend.clear()
+    _cache_patch(backend, 'failing')
+    cache_panel._collecting.set(calls)
+
+    with pytest.raises(ValueError, match='not found'):
+        asyncio.run(backend.aincr('missing'))
+
+    cache_panel._collecting.set(None)
+    _cache_unpatch(backend)
+
+    assert [(call['method'], call['hit']) for call in calls] == [('INCR', False)]
+
+
+@pytest.mark.django_db
+def test_async_cache_calls_outside_a_request_are_never_recorded(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
+    toolbar_client.get('/plain/')
+
+    asyncio.run(cache.aset('outside', 1))
+
+    assert asyncio.run(cache.aget('outside')) == 1
+    assert panel_data(toolbar_client, 'cache')['calls'] == []

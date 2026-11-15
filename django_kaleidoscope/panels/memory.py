@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from pympler import muppy
 from pympler import summary as pympler_summary
 
+from django_kaleidoscope.assertion import assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
@@ -92,6 +93,8 @@ def _is_integer_cached(value: object) -> bool:
 
 
 def _size_absolute(row: list) -> int:
+    assert_that(len(row) == _SUMMARY_ROW_LENGTH, 'the diff row has the wrong length')
+
     return abs(row[2])
 
 

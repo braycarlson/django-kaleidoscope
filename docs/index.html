@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>kaleidoscope</title>
+    <meta name="description" content="kaleidoscope is a debug toolbar for Django that shows what a request did.">
+    <meta name="theme-color" content="#1a0e21">
+    <link rel="icon" href="assets/kaleidoscope-icon-on-dark-32.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" id="fonts" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+    <script>document.documentElement.classList.add('js', 'loading');</script>
+    <style>
+        :root {
+            --page: #f9f0f6;
+            --panel: #ffffff;
+            --ink: #1a0e21;
+            --soft: #4a3a52;
+            --muted: #6e5e74;
+            --line: rgba(26, 14, 33, 0.14);
+            --link: #6a55b8;
+            --stage: #1a0e21;
+            --well: #140a19;
+            --band: #1a0e21;
+            --glow: #fbe8f4;
+            --haze: rgba(251, 232, 244, 0.72);
+            --faint: rgba(251, 232, 244, 0.55);
+            --peony: #fda2cd;
+            --amethyst: #ca93e5;
+            --iris: #9f89e1;
+            --gutter: clamp(20px, 3.4vw, 48px);
+            --bar: 64px;
+            color-scheme: light;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #1a0e21;
+                --panel: #22162a;
+                --ink: #fbe8f4;
+                --soft: #cdbfd0;
+                --muted: #a898ac;
+                --line: rgba(251, 232, 244, 0.14);
+                --link: #fda2cd;
+                --band: #22162a;
+                color-scheme: dark;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            background: var(--stage);
+            scroll-behavior: smooth;
+            scroll-padding-top: var(--bar);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--ink);
+            font: 17px/1.6 "Bricolage Grotesque", system-ui, sans-serif;
+            transition: opacity 0.4s ease;
+        }
+
+        html.loading body {
+            opacity: 0;
+        }
+
+        ::selection {
+            background: var(--peony);
+            color: var(--stage);
+        }
+
+        a {
+            color: inherit;
+            text-underline-offset: 4px;
+        }
+
+        :focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 3px;
+        }
+
+        code,
+        .mono {
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+        }
+
+        code {
+            font-size: 0.86em;
+        }
+
+        h1,
+        h2 {
+            margin: 0;
+            font-weight: 800;
+            letter-spacing: -0.045em;
+            text-wrap: balance;
+        }
+
+        h2 {
+            font-size: clamp(2.4rem, 5vw, 4.4rem);
+            line-height: 1;
+        }
+
+        .sprite {
+            position: absolute;
+            width: 0;
+            height: 0;
+            overflow: hidden;
+        }
+
+        .stage {
+            position: relative;
+            overflow: hidden;
+            background: var(--stage);
+            color: var(--glow);
+            isolation: isolate;
+        }
+
+        .stage::before {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(48% 62% at 76% 40%, rgba(202, 147, 229, 0.16), transparent 72%),
+                radial-gradient(34% 44% at 70% 58%, rgba(253, 162, 205, 0.1), transparent 70%);
+            content: "";
+        }
+
+        .scene {
+            display: grid;
+            grid-template-areas:
+                "pitch scope"
+                "ticker ticker";
+            grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+            grid-template-rows: 1fr auto;
+            gap: clamp(20px, 4svh, 48px) clamp(24px, 4vw, 64px);
+            max-width: 1440px;
+            min-height: 100svh;
+            margin: 0 auto;
+            padding: var(--gutter);
+            padding-top: calc(var(--bar) + var(--gutter));
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px 24px;
+            min-height: var(--bar);
+            padding: 10px max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+            background: rgba(26, 14, 33, 0);
+            box-shadow: 0 1px 0 rgba(251, 232, 244, 0);
+            color: var(--glow);
+            -webkit-backdrop-filter: blur(0);
+            backdrop-filter: blur(0);
+            transition:
+                background-color 0.25s ease,
+                box-shadow 0.25s ease,
+                backdrop-filter 0.25s ease,
+                -webkit-backdrop-filter 0.25s ease;
+        }
+
+        .nav.stuck {
+            background: rgba(26, 14, 33, 0.72);
+            box-shadow: 0 1px 0 rgba(251, 232, 244, 0.08);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+        }
+
+        .nav + .stage {
+            margin-top: calc(-1 * var(--bar));
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .nav-brand svg {
+            display: block;
+            width: 40px;
+            height: 40px;
+        }
+
+        .version {
+            color: var(--faint);
+            font-size: 13px;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px clamp(16px, 2.6vw, 34px);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .nav-links a {
+            color: var(--haze);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--peony);
+        }
+
+        .pitch {
+            grid-area: pitch;
+            align-self: center;
+            max-width: 660px;
+        }
+
+        h1 {
+            font-size: clamp(3.1rem, 7.2vw, 6.6rem);
+            line-height: 0.96;
+        }
+
+        h1 span {
+            background: linear-gradient(100deg, var(--peony), var(--amethyst) 55%, var(--iris));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .tagline {
+            max-width: 32em;
+            margin: 28px 0 0;
+            color: var(--haze);
+            font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+            line-height: 1.55;
+        }
+
+        .command {
+            display: inline-flex;
+            align-items: center;
+            gap: 18px;
+            max-width: 100%;
+            margin-top: 34px;
+            padding: 10px 10px 10px 20px;
+            border: 1px solid rgba(251, 232, 244, 0.16);
+            border-radius: 14px;
+            background: rgba(251, 232, 244, 0.05);
+        }
+
+        .command code {
+            overflow: hidden;
+            font-size: 15px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .command code span {
+            color: var(--peony);
+        }
+
+        .command button {
+            flex: none;
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--glow);
+            color: var(--stage);
+            cursor: pointer;
+            font: 600 14px/1 "Bricolage Grotesque", system-ui, sans-serif;
+        }
+
+        .scope {
+            display: grid;
+            grid-area: scope;
+            place-items: center;
+            min-width: 0;
+        }
+
+        .tube {
+            position: relative;
+            width: min(100%, 48svh, 620px);
+            aspect-ratio: 1;
+        }
+
+        .scope svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            will-change: transform;
+        }
+
+        .scope .front {
+            animation: turn 200s linear infinite;
+        }
+
+        .scope .echo {
+            opacity: 0.32;
+            filter: blur(22px);
+            animation: turn-back 140s linear infinite;
+        }
+
+        .drift {
+            transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--turn, 0deg));
+            transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes turn {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes turn-back {
+            from {
+                transform: scale(1.28) rotate(0deg);
+            }
+
+            to {
+                transform: scale(1.28) rotate(-360deg);
+            }
+        }
+
+        .ticker {
+            grid-area: ticker;
+            overflow: hidden;
+            margin: 0 calc(-1 * var(--gutter));
+            padding: 22px 0;
+            border-block: 1px solid rgba(251, 232, 244, 0.1);
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+        }
+
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            animation: tick 40s linear infinite;
+        }
+
+        .ticker-track span {
+            display: flex;
+            align-items: center;
+            gap: 56px;
+            padding-right: 56px;
+            color: rgba(251, 232, 244, 0.7);
+            font-size: clamp(22px, 2.6vw, 36px);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+        }
+
+        .ticker-track span::after {
+            width: 10px;
+            height: 10px;
+            background: linear-gradient(135deg, var(--peony), var(--iris));
+            content: "";
+            transform: rotate(45deg);
+        }
+
+        @keyframes tick {
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        .act {
+            display: grid;
+            gap: clamp(36px, 5vw, 64px);
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: clamp(80px, 13svh, 150px) var(--gutter) 0;
+        }
+
+        .lede {
+            display: grid;
+            gap: 20px;
+            max-width: 760px;
+        }
+
+        .lede p {
+            margin: 0;
+            color: var(--soft);
+            font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+        }
+
+        .ledger {
+            display: grid;
+            gap: 18px;
+            margin: 0;
+        }
+
+        .switch {
+            display: inline-flex;
+            justify-self: start;
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--panel);
+        }
+
+        .switch button {
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--soft);
+            cursor: pointer;
+            font: inherit;
+            font-size: 15px;
+        }
+
+        .switch button[aria-pressed="true"] {
+            background: var(--ink);
+            color: var(--page);
+        }
+
+        .window {
+            display: grid;
+            overflow: hidden;
+            border: 1px solid rgba(251, 232, 244, 0.1);
+            border-radius: 18px;
+            background: var(--well);
+            box-shadow: 0 40px 90px -50px rgba(26, 14, 33, 0.7);
+            color: var(--glow);
+        }
+
+        .window-head {
+            display: grid;
+            grid-template-columns: auto auto;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px 16px;
+            padding: 14px 22px;
+            border-bottom: 1px solid rgba(251, 232, 244, 0.08);
+            font-size: 15px;
+        }
+
+        .window-head span {
+            grid-area: 1 / 2;
+            justify-self: end;
+            color: var(--faint);
+            font-size: 13px;
+        }
+
+        .window > .rows-head {
+            grid-area: 3 / 1;
+        }
+
+        .window > .rows {
+            grid-area: 4 / 1;
+        }
+
+        .ledger[data-page="slow"] .fast,
+        .ledger[data-page="fast"] .slow {
+            visibility: hidden;
+        }
+
+        .totals {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 32px;
+            margin: 0;
+            padding: 16px 22px;
+            border-bottom: 1px solid rgba(251, 232, 244, 0.08);
+        }
+
+        .totals div {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .totals dt {
+            color: var(--faint);
+            font-size: 14px;
+        }
+
+        .totals dd {
+            margin: 0;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        [data-total] {
+            display: inline-block;
+            text-align: right;
+        }
+
+        [data-total="duplicates"],
+        [data-total="queries"] {
+            min-width: 3ch;
+        }
+
+        [data-total="time"] {
+            min-width: 5ch;
+        }
+
+        .ledger[data-page="slow"] [data-total="queries"],
+        .ledger[data-page="slow"] [data-total="duplicates"] {
+            color: var(--peony);
+        }
+
+        .rows-head {
+            margin: 0;
+            padding: 16px 22px 4px;
+            color: var(--faint);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .rows {
+            margin: 0;
+            padding: 6px 0 10px;
+            list-style: none;
+        }
+
+        .rows li {
+            display: grid;
+            grid-template-columns: 90px 70px 52px minmax(0, 1fr);
+            align-items: start;
+            gap: 18px;
+            padding: 9px 22px;
+            border-top: 1px solid rgba(251, 232, 244, 0.05);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .rows li:first-child {
+            border-top: 0;
+        }
+
+        .bar {
+            height: 6px;
+            margin-top: 7px;
+            border-radius: 3px;
+            background: rgba(251, 232, 244, 0.1);
+        }
+
+        .bar i {
+            display: block;
+            width: var(--share);
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--iris), var(--peony));
+        }
+
+        .ms {
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .count {
+            justify-self: start;
+            padding: 0 7px;
+            border-radius: 6px;
+            background: rgba(253, 162, 205, 0.16);
+            color: var(--peony);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sql {
+            min-width: 0;
+        }
+
+        .sql code,
+        .sql small {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sql code {
+            font-size: 12.5px;
+        }
+
+        .sql small {
+            margin-top: 2px;
+            color: var(--faint);
+            font: 12px/1.4 "JetBrains Mono", ui-monospace, monospace;
+        }
+
+        figcaption {
+            margin: 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .dial {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            align-items: center;
+            gap: clamp(32px, 6vw, 96px);
+            margin: 0;
+        }
+
+        .wheel {
+            position: relative;
+            width: min(100%, 600px);
+            aspect-ratio: 1;
+            margin: 0 auto;
+            container-type: inline-size;
+        }
+
+        .wheel svg {
+            position: absolute;
+            inset: 17%;
+            width: 66%;
+            height: 66%;
+            overflow: visible;
+        }
+
+        .spoke,
+        .facets {
+            transition: opacity 0.45s ease;
+        }
+
+        html.js .wheel .spoke {
+            opacity: 0.3;
+        }
+
+        html.js .wheel .facets {
+            opacity: 0.72;
+        }
+
+        html.js .wheel .spoke.on {
+            opacity: 1;
+        }
+
+        .labels {
+            position: absolute;
+            inset: 0;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .labels button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            padding: 4px 9px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            font: 600 clamp(12px, 2.6cqi, 15px)/1.2 "Bricolage Grotesque", system-ui, sans-serif;
+            white-space: nowrap;
+            transform: translate(-50%, -50%) rotate(var(--angle)) translateX(44cqi) rotate(calc(-1 * var(--angle)));
+            transition: color 0.3s ease, background 0.3s ease;
+        }
+
+        .labels button:hover {
+            color: var(--ink);
+        }
+
+        .labels button[aria-pressed="true"] {
+            background: var(--panel);
+            box-shadow: 0 0 0 1px var(--line);
+            color: var(--ink);
+        }
+
+        .side {
+            display: grid;
+            gap: 28px;
+            justify-items: start;
+        }
+
+        .readout {
+            display: grid;
+            gap: 28px;
+            margin: 0;
+        }
+
+        .readout div {
+            display: grid;
+            gap: 12px;
+        }
+
+        html.js .readout div {
+            display: none;
+        }
+
+        html.js .readout div.on {
+            display: grid;
+            animation: rise 0.45s ease both;
+        }
+
+        .readout dt {
+            font-size: clamp(1.8rem, 3vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.05;
+        }
+
+        .readout dt span {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--link);
+            font: 600 13px/1 "JetBrains Mono", ui-monospace, monospace;
+            letter-spacing: 0;
+        }
+
+        .readout dd {
+            margin: 0;
+            color: var(--soft);
+            font-size: 1.1rem;
+        }
+
+        .readout .alone {
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .readout .alone::before {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            margin-right: 10px;
+            background: linear-gradient(135deg, var(--peony), var(--iris));
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+            content: "";
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+        }
+
+        .band {
+            margin-top: clamp(96px, 15svh, 170px);
+            padding: clamp(80px, 12svh, 130px) var(--gutter);
+            background: var(--band);
+            color: var(--glow);
+        }
+
+        .band-inner {
+            display: grid;
+            gap: clamp(40px, 6vw, 72px);
+            max-width: 1240px;
+            margin: 0 auto;
+        }
+
+        .facts {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: clamp(32px, 4vw, 56px);
+            margin: 0;
+        }
+
+        .facts div {
+            display: grid;
+            align-content: start;
+            gap: 10px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(251, 232, 244, 0.16);
+        }
+
+        .facts dt {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .facts dt::before {
+            flex: none;
+            width: 12px;
+            height: 12px;
+            background: var(--shard);
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+            content: "";
+        }
+
+        .facts div:nth-child(4n + 1) {
+            --shard: var(--peony);
+        }
+
+        .facts div:nth-child(4n + 2) {
+            --shard: #ffe1e2;
+        }
+
+        .facts div:nth-child(4n + 3) {
+            --shard: var(--amethyst);
+        }
+
+        .facts div:nth-child(4n + 4) {
+            --shard: var(--iris);
+        }
+
+        .facts dd {
+            margin: 0;
+            color: var(--haze);
+        }
+
+        .facts code {
+            color: var(--peony);
+            white-space: nowrap;
+        }
+
+        .house {
+            padding: clamp(96px, 15svh, 170px) var(--gutter) 40px;
+        }
+
+        .finale {
+            display: grid;
+            grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+            align-items: start;
+            gap: 40px clamp(32px, 5vw, 72px);
+            max-width: 1240px;
+            margin: 0 auto;
+        }
+
+        .cell {
+            position: relative;
+            padding: 16px 22px 18px;
+            border-top: 1px solid rgba(251, 232, 244, 0.08);
+        }
+
+        .cell:first-child {
+            border-top: 0;
+        }
+
+        .cell:nth-child(1) {
+            --shard: var(--peony);
+        }
+
+        .cell:nth-child(2) {
+            --shard: var(--amethyst);
+        }
+
+        .cell:nth-child(3) {
+            --shard: var(--iris);
+        }
+
+        .cell-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 2px 14px;
+            margin: 0 0 10px;
+            padding-right: 72px;
+            font-size: 15px;
+        }
+
+        .cell-head strong::before {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            margin-right: 10px;
+            background: var(--shard);
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+            content: "";
+        }
+
+        .cell-head span {
+            color: var(--faint);
+            font-size: 13px;
+        }
+
+        .cell pre {
+            margin: 0;
+            overflow-x: auto;
+        }
+
+        .cell code,
+        .cell samp {
+            font: 13px/1.75 "JetBrains Mono", ui-monospace, monospace;
+        }
+
+        .cell code span {
+            color: var(--peony);
+        }
+
+        .cell samp {
+            display: block;
+            color: var(--faint);
+        }
+
+        .shell::before {
+            color: var(--faint);
+            content: "$ ";
+        }
+
+        .cell button {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            padding: 6px 12px;
+            border: 1px solid rgba(251, 232, 244, 0.16);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--haze);
+            cursor: pointer;
+            font: 600 13px/1 "Bricolage Grotesque", system-ui, sans-serif;
+            transition: color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .cell button:hover {
+            border-color: rgba(251, 232, 244, 0.36);
+            color: var(--glow);
+        }
+
+        footer {
+            display: flex;
+            flex-wrap: wrap;
+            grid-column: 1 / -1;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-top: clamp(48px, 8svh, 96px);
+            padding-top: 24px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 24px;
+        }
+
+        .footer-links a {
+            text-decoration: none;
+        }
+
+        .footer-links a:hover {
+            color: var(--ink);
+        }
+
+        .footer-mark {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            text-decoration: none;
+        }
+
+        .footer-mark svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        @media (max-width: 1100px) {
+            .finale {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @media (max-width: 860px) {
+            .scene {
+                grid-template-areas:
+                    "scope"
+                    "pitch"
+                    "ticker";
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto 1fr auto;
+            }
+
+            .tube {
+                width: min(76vw, 380px);
+            }
+
+            .dial {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .facts {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .rows li {
+                grid-template-columns: 66px 50px minmax(0, 1fr);
+                gap: 12px;
+                padding: 9px 16px;
+            }
+
+            .rows-head {
+                padding: 14px 16px 4px;
+            }
+
+            .cell {
+                padding: 14px 16px 16px;
+            }
+
+            .cell button {
+                right: 12px;
+            }
+
+            .rows .bar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .nav {
+                flex-wrap: nowrap;
+                gap: 16px;
+            }
+
+            .nav-links {
+                flex-wrap: nowrap;
+                gap: 14px;
+            }
+
+            .facts {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .wheel {
+                aspect-ratio: auto;
+            }
+
+            .wheel svg {
+                position: relative;
+                inset: auto;
+                display: block;
+                width: 82%;
+                height: auto;
+                margin: 0 auto;
+                aspect-ratio: 1;
+            }
+
+            .labels {
+                position: static;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+                margin-top: 24px;
+            }
+
+            .labels button {
+                position: static;
+                width: 100%;
+                transform: none;
+            }
+
+            .totals {
+                gap: 8px 20px;
+                padding: 14px 16px;
+            }
+
+            .cell code,
+            .cell samp {
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .nav {
+                gap: 12px;
+            }
+
+            .nav-brand {
+                gap: 10px;
+            }
+
+            .nav-brand svg {
+                width: 32px;
+                height: 32px;
+            }
+
+            .nav-links {
+                gap: 12px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 350px) {
+            .version {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            body,
+            .drift,
+            .spoke,
+            .facets {
+                transition: none;
+            }
+
+            .scope .front,
+            .scope .echo,
+            .ticker-track,
+            html.js .readout div.on {
+                animation: none;
+            }
+
+            .scope .echo {
+                transform: scale(1.28);
+            }
+        }
+    </style>
+</head>
+<body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+        <defs>
+            <radialGradient id="k-glass" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="60"><stop offset="0" stop-color="#FFF8FB"/><stop offset="0.5" stop-color="#FFE7F1"/><stop offset="1" stop-color="#E8CBD7"/></radialGradient>
+            <radialGradient id="k-a" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="60"><stop offset="0" stop-color="#FDA2CD"/><stop offset="0.5" stop-color="#E685C3"/><stop offset="1" stop-color="#C16CB2"/></radialGradient>
+            <radialGradient id="k-b" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="60"><stop offset="0" stop-color="#FFE1E2"/><stop offset="0.5" stop-color="#FDBDC8"/><stop offset="1" stop-color="#DDA1B2"/></radialGradient>
+            <radialGradient id="k-c" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="60"><stop offset="0" stop-color="#CA93E5"/><stop offset="0.5" stop-color="#AC7ADD"/><stop offset="1" stop-color="#8663C6"/></radialGradient>
+            <radialGradient id="k-d" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="60"><stop offset="0" stop-color="#9F89E1"/><stop offset="0.5" stop-color="#7D72D8"/><stop offset="1" stop-color="#6A55B8"/></radialGradient>
+            <g id="shards">
+                <g transform="rotate(0)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(0) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(60)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(60) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(120)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(120) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(180)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(180) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(240)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(240) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(300)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                <g transform="rotate(300) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+            </g>
+            <g id="mark">
+                <use href="#shards"/>
+                <circle r="8.5" fill="url(#k-glass)"/>
+            </g>
+            <clipPath id="k-wedge"><path d="M-2.24 -0.6H80L67.04 39.4Z"/></clipPath>
+        </defs>
+    </svg>
+
+    <nav class="nav" aria-label="Main">
+        <div class="nav-brand">
+            <a href="#" aria-label="kaleidoscope">
+                <svg viewBox="-64 -64 128 128" aria-hidden="true"><use href="#mark"/></svg>
+            </a>
+            <span class="version mono" id="version"></span>
+        </div>
+
+        <div class="nav-links">
+            <a href="#install">Install</a>
+            <a href="overview/">Docs</a>
+            <a href="https://pypi.org/project/django-kaleidoscope/">PyPI</a>
+            <a href="https://github.com/braycarlson/django-kaleidoscope">GitHub</a>
+        </div>
+    </nav>
+
+    <header class="stage">
+        <div class="scene">
+
+            <div class="pitch">
+                <h1>Every request,<br><span>in full color.</span></h1>
+
+                <p class="tagline">A debug toolbar for Django. Each page you open in development carries a strip of panels for the SQL it ran, the templates it rendered, its cache calls and signals, and a profile of the view.</p>
+
+                <div class="command">
+                    <code>pip install <span>django-kaleidoscope</span></code>
+                    <button type="button" data-copy>Copy</button>
+                </div>
+            </div>
+
+            <div class="scope" aria-hidden="true">
+                <div class="tube" id="scope">
+                    <svg class="echo" viewBox="-64 -64 128 128"><use href="#mark"/></svg>
+                    <svg class="front" viewBox="-64 -64 128 128">
+                        <g clip-path="url(#k-wedge)" transform="rotate(0)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(0) scale(1 -1)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(60)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(60) scale(1 -1)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(120)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(120) scale(1 -1)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(180)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(180) scale(1 -1)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(240)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(240) scale(1 -1)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(300)"><use class="drift" href="#shards"/></g>
+                        <g clip-path="url(#k-wedge)" transform="rotate(300) scale(1 -1)"><use class="drift" href="#shards"/></g>
+                        <circle r="8.5" fill="url(#k-glass)"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="ticker" aria-hidden="true">
+                <div class="ticker-track">
+                    <span>Timer</span>
+                    <span>Versions</span>
+                    <span>Request</span>
+                    <span>SQL Queries</span>
+                    <span>Templates</span>
+                    <span>Cache</span>
+                    <span>Static Files</span>
+                    <span>Signals</span>
+                    <span>Settings</span>
+                    <span>Memory</span>
+                    <span>Profiling</span>
+                    <span>Line Profiler</span>
+                    <span>Timer</span>
+                    <span>Versions</span>
+                    <span>Request</span>
+                    <span>SQL Queries</span>
+                    <span>Templates</span>
+                    <span>Cache</span>
+                    <span>Static Files</span>
+                    <span>Signals</span>
+                    <span>Settings</span>
+                    <span>Memory</span>
+                    <span>Profiling</span>
+                    <span>Line Profiler</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="act">
+            <div class="lede">
+                <h2>Find the N+1 query</h2>
+
+                <p>The SQL panel groups statements that differ only in their parameters, so an N+1 query shows up as one row with the number of times it ran. The books page of the example project makes 882 queries, and its optimized copy renders the same sixty rows with 4.</p>
+            </div>
+
+            <figure class="ledger" id="ledger" data-page="slow">
+                <div class="switch" role="group" aria-label="Page">
+                    <button type="button" data-show="slow" aria-pressed="true"><code>/books/</code></button>
+                    <button type="button" data-show="fast" aria-pressed="false"><code>/books/optimized/</code></button>
+                </div>
+
+                <div class="window">
+                    <div class="window-head">
+                        <strong>SQL Queries</strong>
+                        <span class="slow">GET 200 /books/</span>
+                        <span class="fast">GET 200 /books/optimized/</span>
+                    </div>
+
+                    <dl class="totals">
+                        <div>
+                            <dt>Queries</dt>
+                            <dd data-total="queries">882</dd>
+                        </div>
+
+                        <div>
+                            <dt>Duplicates</dt>
+                            <dd data-total="duplicates">177</dd>
+                        </div>
+
+                        <div>
+                            <dt>Similar groups</dt>
+                            <dd data-total="similar">7</dd>
+                        </div>
+
+                        <div>
+                            <dt>Time</dt>
+                            <dd><span data-total="time">28.56</span> ms</dd>
+                        </div>
+                    </dl>
+
+                    <p class="rows-head slow">Similar queries, 7 groups</p>
+
+                    <ol class="rows slow">
+                        <li>
+                            <div class="bar" style="--share: 100%"><i></i></div>
+                            <span class="ms">20.04 ms</span>
+                            <span class="count">&times;460</span>
+                            <span class="sql"><code>SELECT "bookstore_review"."id", "bookstore_review"."body", "bookstore_review"."book_id", "bookstore_review"."created_on", "bookstore_review"."rating", "bookstore_review"."reviewer_name" FROM "bookstore_review"</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 7%"><i></i></div>
+                            <span class="ms">1.43 ms</span>
+                            <span class="count">&times;120</span>
+                            <span class="sql"><code>SELECT "bookstore_publisher"."id", "bookstore_publisher"."city", "bookstore_publisher"."country", "bookstore_publisher"."description", "bookstore_publisher"."founded_year", "bookstore_publisher"."name"</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 4%"><i></i></div>
+                            <span class="ms">0.86 ms</span>
+                            <span class="count">&times;60</span>
+                            <span class="sql"><code>SELECT "bookstore_author"."id", "bookstore_author"."biography", "bookstore_author"."birth_year", "bookstore_author"."country", "bookstore_author"."email", "bookstore_author"."name"</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 5%"><i></i></div>
+                            <span class="ms">0.93 ms</span>
+                            <span class="count">&times;60</span>
+                            <span class="sql"><code>SELECT "bookstore_category"."id", "bookstore_category"."description", "bookstore_category"."name", "bookstore_category"."slug" FROM "bookstore_category" INNER JOIN "bookstore_book_categories"</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 4%"><i></i></div>
+                            <span class="ms">0.80 ms</span>
+                            <span class="count">&times;60</span>
+                            <span class="sql"><code>SELECT "bookstore_tag"."id", "bookstore_tag"."name", "bookstore_tag"."slug" FROM "bookstore_tag" INNER JOIN "bookstore_book_tags" ON ("bookstore_tag"."id" = "bookstore_book_tags"."tag_id")</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 3%"><i></i></div>
+                            <span class="ms">0.62 ms</span>
+                            <span class="count">&times;60</span>
+                            <span class="sql"><code>SELECT COUNT(*) AS "__count" FROM "bookstore_review" WHERE "bookstore_review"."book_id" = 313</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 4%"><i></i></div>
+                            <span class="ms">0.77 ms</span>
+                            <span class="count">&times;60</span>
+                            <span class="sql"><code>SELECT "bookstore_order_item"."id", "bookstore_order_item"."book_id", "bookstore_order_item"."order_id", "bookstore_order_item"."quantity", "bookstore_order_item"."unit_price" FROM "bookstore_order_item"</code></span>
+                        </li>
+                    </ol>
+
+                    <p class="rows-head fast">Queries, 4</p>
+
+                    <ol class="rows fast">
+                        <li>
+                            <div class="bar" style="--share: 100%"><i></i></div>
+                            <span class="ms">8.3 ms</span>
+                            <span></span>
+                            <span class="sql">
+                                <code>SELECT "bookstore_book"."id", "bookstore_book"."author_id", "bookstore_book"."isbn", "bookstore_book"."page_count", "bookstore_book"."price", "bookstore_book"."published_on"</code>
+                                <small>page/book_list_optimized.html:5 {% include 'partial/stat_card.html' with label='Rows rendered' value=books|length %}</small>
+                            </span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 25%"><i></i></div>
+                            <span class="ms">2.1 ms</span>
+                            <span></span>
+                            <span class="sql"><code>SELECT (CAST(SUM("bookstore_book"."price") AS NUMERIC)) AS "catalog_value", AVG("bookstore_review"."rating") AS "rating_average", COUNT(DISTINCT "bookstore_book"."id")</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 6%"><i></i></div>
+                            <span class="ms">0.5 ms</span>
+                            <span></span>
+                            <span class="sql"><code>SELECT ("bookstore_book_tags"."book_id") AS "_prefetch_related_val_book_id", "bookstore_tag"."id", "bookstore_tag"."name", "bookstore_tag"."slug" FROM "bookstore_tag"</code></span>
+                        </li>
+
+                        <li>
+                            <div class="bar" style="--share: 6%"><i></i></div>
+                            <span class="ms">0.5 ms</span>
+                            <span></span>
+                            <span class="sql"><code>SELECT ("bookstore_book_categories"."book_id") AS "_prefetch_related_val_book_id", "bookstore_category"."id", "bookstore_category"."description", "bookstore_category"."name"</code></span>
+                        </li>
+                    </ol>
+                </div>
+
+                <figcaption>Each group on the books page is one statement that ran with different parameters, and the count is the number of times it ran. The times come from one run of the example project.</figcaption>
+            </figure>
+        </section>
+
+        <section class="act">
+            <div class="lede">
+                <h2>One shard for each panel</h2>
+
+                <p>There are twelve panels by default, and each one shows a different part of the request. The strip turns a panel on or off for the pages that follow, and it remembers your order, side, and open panel.</p>
+            </div>
+
+            <figure class="dial">
+                <div class="wheel" id="wheel">
+                    <svg viewBox="-64 -64 128 128" aria-hidden="true">
+                        <circle r="62" fill="#1A0E21"/>
+                        <g class="facets">
+                            <g transform="rotate(0)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(0) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(60)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(60) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(120)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(120) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(180)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(180) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(240)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(240) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(300)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                            <g transform="rotate(300) scale(1 -1)"><polygon points="33.92,2.37 45.4,12.16 30.56,14.9" fill="url(#k-c)"/><circle cx="52.16" cy="13.98" r="3.6" fill="url(#k-b)"/></g>
+                        </g>
+                        <g class="spoke" data-spoke="0" transform="rotate(240)"><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="1" transform="rotate(300)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="2" transform="rotate(300)"><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="3" transform="rotate(0)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="4" transform="rotate(0)"><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="5" transform="rotate(60)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="6" transform="rotate(60)"><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="7" transform="rotate(120)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="8" transform="rotate(120)"><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="9" transform="rotate(180)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="10" transform="rotate(180)"><polygon points="13.86,8 20.54,7.88 24.25,14 17.1,13.85" fill="url(#k-b)"/><polygon points="32.04,18.5 41.8,21.59 50.23,29 39.6,25.41" fill="url(#k-d)"/></g>
+                        <g class="spoke" data-spoke="11" transform="rotate(240)"><polygon points="12,0 21,4.6 31,0 21,-4.6" fill="url(#k-a)"/><polygon points="37,0 47,2.2 58,0 47,-2.2" fill="url(#k-d)"/></g>
+                        <circle r="8.5" fill="url(#k-glass)"/>
+                    </svg>
+
+                    <ul class="labels" aria-label="Panels">
+                        <li><button type="button" data-pick="0" style="--angle: -90deg">Timer</button></li>
+                        <li><button type="button" data-pick="1" style="--angle: -60deg">Versions</button></li>
+                        <li><button type="button" data-pick="2" style="--angle: -30deg">Request</button></li>
+                        <li><button type="button" data-pick="3" style="--angle: 0deg">SQL Queries</button></li>
+                        <li><button type="button" data-pick="4" style="--angle: 30deg">Templates</button></li>
+                        <li><button type="button" data-pick="5" style="--angle: 60deg">Cache</button></li>
+                        <li><button type="button" data-pick="6" style="--angle: 90deg">Static Files</button></li>
+                        <li><button type="button" data-pick="7" style="--angle: 120deg">Signals</button></li>
+                        <li><button type="button" data-pick="8" style="--angle: 150deg">Settings</button></li>
+                        <li><button type="button" data-pick="9" style="--angle: 180deg">Memory</button></li>
+                        <li><button type="button" data-pick="10" style="--angle: 210deg">Profiling</button></li>
+                        <li><button type="button" data-pick="11" style="--angle: 240deg">Line Profiler</button></li>
+                    </ul>
+                </div>
+
+                <div class="side">
+                    <dl class="readout" aria-live="polite">
+                        <div data-spoke="0">
+                            <dt><span>01</span>Timer</dt>
+                            <dd>The wall time of the request, with its method, path, status, and whether it ran under ASGI.</dd>
+                        </div>
+
+                        <div data-spoke="1">
+                            <dt><span>02</span>Versions</dt>
+                            <dd>The versions of Python, Django, and each installed package.</dd>
+                        </div>
+
+                        <div data-spoke="2">
+                            <dt><span>03</span>Request</dt>
+                            <dd>The headers, cookies, GET and POST data, resolver match, session, user, and each permission check of the request.</dd>
+                        </div>
+
+                        <div data-spoke="3">
+                            <dt><span>04</span>SQL Queries</dt>
+                            <dd>Each statement with its time, parameters, stack, and template line, grouped into duplicates and similar queries, with the plan of a SELECT on request.</dd>
+                        </div>
+
+                        <div data-spoke="4">
+                            <dt><span>05</span>Templates</dt>
+                            <dd>Each template the request rendered, including its parents and includes, with its time and context.</dd>
+                        </div>
+
+                        <div data-spoke="5">
+                            <dt><span>06</span>Cache</dt>
+                            <dd>Each cache call with its arguments and time, and a hit or a miss for each read.</dd>
+                        </div>
+
+                        <div data-spoke="6">
+                            <dt><span>07</span>Static Files</dt>
+                            <dd>The static files named in the HTML of the page, against each file the finders can see.</dd>
+                        </div>
+
+                        <div data-spoke="7">
+                            <dt><span>08</span>Signals</dt>
+                            <dd>Each signal sent while the view ran, with its sender, receivers, time, and call site.</dd>
+                        </div>
+
+                        <div data-spoke="8">
+                            <dt><span>09</span>Settings</dt>
+                            <dd>The settings of the project as Django resolved them, masked the way the Django error page masks them.</dd>
+                        </div>
+
+                        <div data-spoke="9">
+                            <dt><span>10</span>Memory</dt>
+                            <dd>The fifty types whose footprint on the heap changed most across the request, split into allocated and freed.</dd>
+                            <dd class="alone">The panel runs alone, because it slows the request it measures.</dd>
+                        </div>
+
+                        <div data-spoke="10">
+                            <dt><span>11</span>Profiling</dt>
+                            <dd>A pyinstrument call stack of the request, shown inline or in a tab of its own.</dd>
+                            <dd class="alone">The panel runs alone, because it slows the request it measures.</dd>
+                        </div>
+
+                        <div data-spoke="11">
+                            <dt><span>12</span>Line Profiler</dt>
+                            <dd>The hits, time, and share of the total for each line of the view.</dd>
+                            <dd class="alone">The panel runs alone, because it slows the request it measures.</dd>
+                        </div>
+                    </dl>
+                </div>
+            </figure>
+        </section>
+
+        <section class="band">
+            <div class="band-inner">
+                <h2>Built for real Django projects</h2>
+
+                <dl class="facts">
+                    <div>
+                        <dt>Root cause, not symptoms</dt>
+                        <dd>Every query is traced to the template line and the code that issued it, so a slow page leads straight to the line that needs fixing.</dd>
+                    </div>
+
+                    <div>
+                        <dt>Complete request coverage</dt>
+                        <dd>Page loads and background requests are captured together, giving a full picture of everything a page asks of the server.</dd>
+                    </div>
+
+                    <div>
+                        <dt>Profiling, included</dt>
+                        <dd>Call stack, line-by-line, and memory profiling ship with the package, and each runs on its own so the measurements stay accurate.</dd>
+                    </div>
+
+                    <div>
+                        <dt>Query plans on demand</dt>
+                        <dd>Run EXPLAIN on any query straight from the panel, safely, inside a transaction that is always rolled back.</dd>
+                    </div>
+
+                    <div>
+                        <dt>Integrated with your browser</dt>
+                        <dd>Query counts and timings are sent as <code>Server-Timing</code> metrics, so they are visible in the browser's developer tools on every response.</dd>
+                    </div>
+
+                    <div>
+                        <dt>Non-intrusive by design</dt>
+                        <dd>It is fully isolated from your styles, works with strict Content Security Policies, and needs no models, migrations, or URLs.</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="house">
+            <div class="finale">
+                <div class="lede">
+                    <h2 id="install">Give it a turn</h2>
+
+                    <p>The package adds no models and no URLs, so there is nothing to migrate and nothing to add to your URLconf.</p>
+
+                    <p>Start the development server with <code>DEBUG</code> on and open any page. The tab on the right edge of the page opens the strip.</p>
+                </div>
+
+                <div class="window">
+                    <div class="cell">
+                        <p class="cell-head"><strong>Terminal</strong><span>Python 3.11 and Django 4.2 or newer</span></p>
+                        <pre><code class="shell">pip install <span>django-kaleidoscope</span></code></pre>
+                        <button type="button" data-copy>Copy</button>
+                    </div>
+
+                    <div class="cell">
+                        <p class="cell-head"><strong>settings.py</strong><span>The end of the file</span></p>
+                        <pre><code>INSTALLED_APPS += [<span>'django_kaleidoscope'</span>]
+MIDDLEWARE += [<span>'django_kaleidoscope.middleware.KaleidoscopeMiddleware'</span>]
+INTERNAL_IPS = [<span>'127.0.0.1'</span>]</code></pre>
+                        <button type="button" data-copy>Copy</button>
+                    </div>
+
+                    <div class="cell">
+                        <p class="cell-head"><strong>Terminal</strong><span>The nine system checks</span></p>
+                        <pre><code class="shell">python manage.py check</code></pre>
+                        <button type="button" data-copy>Copy</button>
+                        <samp>System check identified no issues (0&nbsp;silenced).</samp>
+                    </div>
+                </div>
+
+                <footer>
+                    <div class="footer-links">
+                        <a href="overview/">Documentation</a>
+                        <a href="https://github.com/braycarlson/django-kaleidoscope/releases">All releases</a>
+                        <a href="https://github.com/braycarlson/django-kaleidoscope/blob/main/LICENSE">MIT license</a>
+                    </div>
+
+                    <a class="footer-mark" href="#">
+                        <svg viewBox="-64 -64 128 128" aria-hidden="true"><circle r="62" fill="#1A0E21"/><use href="#mark"/></svg>
+                        <span>kaleidoscope</span>
+                    </a>
+                </footer>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const ADVANCE_MS = 2800;
+        const COPY_RESET_MS = 1600;
+        const COUNT_MS = 900;
+        const DETENT_DEG = 60;
+        const HUB_PX = 32;
+        const PANEL_COUNT = 12;
+        const REVEAL_MS_MAX = 2000;
+        const SETTLE_MS = 400;
+        const SHIFT_MAX = 9;
+
+        const FACES = [
+            '400 1em "Bricolage Grotesque"',
+            '800 1em "Bricolage Grotesque"',
+            '400 1em "JetBrains Mono"',
+        ];
+
+        const TOTALS = {
+            fast: { duplicates: 0, queries: 4, similar: 0, time: 11.37 },
+            slow: { duplicates: 177, queries: 882, similar: 7, time: 28.56 },
+        };
+
+        const entries = document.querySelectorAll('.readout > div');
+        const ledger = document.getElementById('ledger');
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        const nav = document.querySelector('.nav');
+        const picks = document.querySelectorAll('[data-pick]');
+        const scope = document.getElementById('scope');
+        const shows = document.querySelectorAll('[data-show]');
+        const spokes = document.querySelectorAll('.spoke');
+        const totals = document.querySelectorAll('[data-total]');
+        const wheel = document.getElementById('wheel');
+
+        let active = 3;
+        let bearing = null;
+        let idle = 0;
+        let paused = false;
+        let revealed = false;
+        let seen = false;
+        let timer = 0;
+        let turn = 0;
+
+        const advance = () => {
+            light((active + 1) % PANEL_COUNT);
+        };
+
+        const copyCommand = async (event) => {
+            const button = event.currentTarget;
+            const text = button.previousElementSibling.textContent;
+
+            try {
+                await navigator.clipboard.writeText(text);
+                button.textContent = 'Copied';
+            } catch {
+                button.textContent = 'Select it';
+            }
+
+            setTimeout(() => {
+                button.textContent = 'Copy';
+            }, COPY_RESET_MS);
+        };
+
+        const count = (from, to) => {
+            const start = performance.now();
+            const duration = motion.matches ? 0 : COUNT_MS;
+
+            const frame = (time) => {
+                const progress = duration === 0 ? 1 : Math.min((time - start) / duration, 1);
+                const eased = 1 - (1 - progress) ** 3;
+
+                for (const cell of totals) {
+                    const key = cell.dataset.total;
+                    const value = from[key] + (to[key] - from[key]) * eased;
+
+                    cell.textContent = key === 'time' ? value.toFixed(2) : String(Math.round(value));
+                }
+
+                if (progress < 1) requestAnimationFrame(frame);
+            };
+
+            requestAnimationFrame(frame);
+        };
+
+        const drift = (dx, dy, angle) => {
+            scope.style.setProperty('--dx', `${dx.toFixed(2)}px`);
+            scope.style.setProperty('--dy', `${dy.toFixed(2)}px`);
+            scope.style.setProperty('--turn', `${angle.toFixed(2)}deg`);
+        };
+
+        const follow = (event) => {
+            if (event.pointerType !== 'mouse' || motion.matches) return;
+
+            const box = scope.getBoundingClientRect();
+            const x = event.clientX - box.left - box.width / 2;
+            const y = event.clientY - box.top - box.height / 2;
+            const distance = Math.hypot(x, y);
+            const reach = Math.max(distance, box.width / 2) / SHIFT_MAX;
+
+            clearTimeout(idle);
+            idle = setTimeout(settle, SETTLE_MS);
+
+            if (distance < HUB_PX) {
+                bearing = null;
+            } else {
+                const angle = Math.atan2(y, x) * 180 / Math.PI;
+                turn += bearing === null ? 0 : (angle - bearing + 540) % 360 - 180;
+                bearing = angle;
+            }
+
+            drift(x / reach, y / reach, turn);
+        };
+
+        const hold = (value) => {
+            paused = value;
+            schedule();
+        };
+
+        const light = (index) => {
+            active = index;
+
+            for (const spoke of spokes) {
+                spoke.classList.toggle('on', Number(spoke.dataset.spoke) === index);
+            }
+
+            for (const button of picks) {
+                button.setAttribute('aria-pressed', String(Number(button.dataset.pick) === index));
+            }
+
+            for (const entry of entries) {
+                entry.classList.toggle('on', Number(entry.dataset.spoke) === index);
+            }
+        };
+
+        const pick = (event) => {
+            hold(true);
+            light(Number(event.currentTarget.dataset.pick));
+        };
+
+        const pin = () => {
+            nav.classList.toggle('stuck', scrollY > 0);
+        };
+
+        const reveal = () => {
+            if (revealed) return;
+
+            revealed = true;
+            document.documentElement.classList.remove('loading');
+        };
+
+        const schedule = () => {
+            clearInterval(timer);
+
+            if (paused || !seen || motion.matches) return;
+
+            timer = setInterval(advance, ADVANCE_MS);
+        };
+
+        const settle = () => {
+            turn = Math.round(turn / DETENT_DEG) * DETENT_DEG;
+
+            drift(0, 0, turn);
+        };
+
+        const show = (event) => {
+            const page = event.currentTarget.dataset.show;
+            const from = TOTALS[ledger.dataset.page];
+
+            if (page === ledger.dataset.page) return;
+
+            ledger.dataset.page = page;
+
+            for (const button of shows) {
+                button.setAttribute('aria-pressed', String(button.dataset.show === page));
+            }
+
+            count(from, TOTALS[page]);
+        };
+
+        const showVersion = (project) => {
+            document.getElementById('version').textContent = `v${project.info.version}`;
+        };
+
+        const watch = (records) => {
+            seen = records[records.length - 1].isIntersecting;
+            schedule();
+        };
+
+        const stylesheet = new Promise((resolve) => {
+            const link = document.getElementById('fonts');
+
+            if (link.sheet) {
+                resolve();
+
+                return;
+            }
+
+            link.addEventListener('load', resolve);
+            link.addEventListener('error', resolve);
+        });
+
+        fetch('https://pypi.org/pypi/django-kaleidoscope/json')
+            .then((response) => response.ok ? response.json() : Promise.reject(response.status))
+            .then(showVersion)
+            .catch(() => {});
+
+        for (const button of document.querySelectorAll('[data-copy]')) {
+            button.addEventListener('click', copyCommand);
+        }
+
+        for (const button of shows) {
+            button.addEventListener('click', show);
+        }
+
+        for (const button of picks) {
+            button.addEventListener('click', pick);
+        }
+
+        light(active);
+        new IntersectionObserver(watch, { threshold: 0.35 }).observe(wheel);
+
+        pin();
+        window.addEventListener('pointermove', follow);
+        window.addEventListener('scroll', pin, { passive: true });
+        stylesheet.then(() => Promise.all(FACES.map((face) => document.fonts.load(face)))).then(reveal, reveal);
+        setTimeout(reveal, REVEAL_MS_MAX);
+    </script>
+</body>
+</html>

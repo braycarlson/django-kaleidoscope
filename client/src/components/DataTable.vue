@@ -120,9 +120,9 @@ function column_count(): number {
                     <th
                         v-for="header in headers"
                         :key="header.id"
-                        class="px-2 py-2 text-left text-xs font-semibold opacity-40 border-b border-white/8 select-none whitespace-nowrap"
+                        class="px-2 py-2 text-left text-xs font-semibold text-ks-muted border-b border-ks-divider select-none whitespace-nowrap"
                         :class="[
-                            header.column.getCanSort() ? 'cursor-pointer hover:opacity-70' : '',
+                            header.column.getCanSort() ? 'cursor-pointer hover:text-ks-soft' : '',
                             classes_of(header.column.columnDef.meta).headerClass ?? '',
                         ]"
                         @click="header.column.getToggleSortingHandler()?.($event)"
@@ -132,7 +132,7 @@ function column_count(): number {
                             <template v-if="header.column.getCanSort()">
                                 <ArrowUp v-if="header.column.getIsSorted() === 'asc'" :size="10" />
                                 <ArrowDown v-else-if="header.column.getIsSorted() === 'desc'" :size="10" />
-                                <ChevronsUpDown v-else :size="10" class="opacity-30" />
+                                <ChevronsUpDown v-else :size="10" class="text-ks-faint" />
                             </template>
                         </span>
                     </th>
@@ -141,14 +141,14 @@ function column_count(): number {
             <tbody>
                 <template v-for="row in rows_visible(rows, rows_complete)" :key="row.id">
                     <tr
-                        class="hover:bg-white/3"
+                        class="hover:bg-ks-hover"
                         :class="[expandable ? 'cursor-pointer' : '']"
                         @click="on_row_click(row.original, row.index)"
                     >
                         <td
                             v-for="cell in row.getAllCells()"
                             :key="cell.id"
-                            class="px-2 py-2 text-[13px] border-b border-white/4"
+                            class="px-2 py-2 text-[13px] border-b border-ks-row"
                             :class="classes_of(cell.column.columnDef.meta).cellClass ?? ''"
                         >
                             <FlexRender :cell="cell" />
@@ -157,7 +157,7 @@ function column_count(): number {
                     <tr v-if="expandable && is_expanded(row.index)">
                         <td
                             :colspan="column_count()"
-                            class="p-0! px-2.5! pb-4! border-b border-white/6"
+                            class="p-0! px-2.5! pb-4! border-b border-ks-divider"
                         >
                             <slot name="expanded" :row="row.original" :index="row.index" />
                         </td>

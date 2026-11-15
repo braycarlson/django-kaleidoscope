@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import math
+import random
 
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
@@ -25,13 +26,13 @@ from tests.simulation.exceptions import (
     SimulationFaultError,
 )
 from tests.testapp import cache as cache_backend
+from tests.toolbar import PANEL_IDS_DEFAULT
 
 if TYPE_CHECKING:
-    import random
-
     from collections.abc import Callable, Iterator
 
 
+FAULT_CATEGORIES = ('cache', 'database', 'panel')
 FAULT_RATE_MAX = 1.0
 FAULTS_FIRED_MAX = 10_000
 
@@ -64,6 +65,8 @@ PANEL_HOOKS_BEFORE = (
     (VersionsPanel, 'get_data'),
 )
 
+PANEL_HOOK_METHODS = frozenset(name for _, name in (*PANEL_HOOKS_AFTER, *PANEL_HOOKS_BEFORE))
+
 
 @dataclass(frozen=True)
 class Faults:
@@ -89,9 +92,15 @@ class FaultLedger:
     statements_passed: int = 0
 
     def any_fired(self, category: str) -> bool:
+        assert category in FAULT_CATEGORIES
+
         return any(entry[0] == category for entry in self.fired)
 
     def panel_fired(self, panel_id: str, method: str, *, position: str | None = None) -> bool:
+        assert panel_id in PANEL_IDS_DEFAULT
+        assert method in PANEL_HOOK_METHODS
+        assert position in (None, 'after', 'before')
+
         for category, target, where in self.fired:
             if category != 'panel':
                 continue
@@ -108,6 +117,10 @@ class FaultLedger:
         return False
 
     def record(self, category: str, target: str, where: str) -> None:
+        assert category in FAULT_CATEGORIES
+        assert len(target) > 0
+        assert where in ('after', 'before', 'operation', 'statement')
+
         if len(self.fired) >= FAULTS_FIRED_MAX:
             message = f'faults fired exceed {FAULTS_FIRED_MAX} in one step'
             raise SimulationBoundsError(message)
@@ -130,6 +143,12 @@ def _hook_faulting(
     rate: float,
     rng: random.Random,
 ) -> Callable:
+    assert isinstance(ledger, FaultLedger)
+    assert panel_id in PANEL_IDS_DEFAULT
+    assert position in ('after', 'before')
+    assert rate > 0.0
+    assert isinstance(rng, random.Random)
+
     target = f'{panel_id}.{original.__name__}'
 
     @functools.wraps(original)
@@ -156,6 +175,8 @@ def _hook_faulting(
 
 
 def _rate_validate(name: str, rate: float) -> None:
+    assert name.endswith('_rate')
+
     if math.isnan(rate):
         message = f'{name} must be within 0.0..{FAULT_RATE_MAX}: {rate}'
         raise SimulationBoundsError(message)
@@ -175,12 +196,20 @@ def faults_installed(
     rng: random.Random,
     ledger: FaultLedger,
 ) -> Iterator[None]:
+    assert isinstance(faults, Faults | None)
+    assert isinstance(rng, random.Random)
+    assert isinstance(ledger, FaultLedger)
+
     if faults is None:
         yield
 
         return
 
     def statement(execute: Callable, sql: str, params: object, many: bool, context: dict) -> object:
+        assert len(sql) > 0
+        assert isinstance(params, dict | list | tuple | None)
+        assert 'connection' in context
+
         if faults.database_rate:
             if rng.random() < faults.database_rate:
                 ledger.record('database', sql[:40], 'statement')
@@ -193,6 +222,8 @@ def faults_installed(
         return execute(sql, params, many, context)
 
     def cache_operation(operation: str) -> None:
+        assert operation in cache_backend.OPERATIONS
+
         if faults.cache_rate:
             if rng.random() < faults.cache_rate:
                 ledger.record('cache', operation, 'operation')
@@ -217,6 +248,11 @@ def _panel_hooks_patched(
     ledger: FaultLedger,
     rng: random.Random,
 ) -> None:
+    assert isinstance(stack, ExitStack)
+    assert faults.panel_rate > 0.0
+    assert isinstance(ledger, FaultLedger)
+    assert isinstance(rng, random.Random)
+
     positions_by_hook: dict[tuple[type, str], list[str]] = {}
 
     for hook in PANEL_HOOKS_BEFORE:

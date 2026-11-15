@@ -45,12 +45,12 @@ const columns: TableColumn<PackageEntry>[] = [
     {
         accessorKey: 'version',
         header: 'Version',
-        meta: { headerClass: 'w-24! sm:w-32!', cellClass: 'font-mono opacity-60' },
+        meta: { headerClass: 'w-24! sm:w-32!', cellClass: 'font-mono text-ks-soft' },
     },
     {
         accessorKey: 'description',
         header: 'Description',
-        meta: { cellClass: 'opacity-40 overflow-hidden text-ellipsis whitespace-nowrap' },
+        meta: { cellClass: 'text-ks-muted overflow-hidden text-ellipsis whitespace-nowrap' },
         cell: function(info) {
             const value = info.getValue() as string;
 

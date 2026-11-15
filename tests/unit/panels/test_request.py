@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from django.contrib.auth.models import AnonymousUser, PermissionsMixin, User
 from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.http import HttpResponse
+from django.test import Client, RequestFactory
 from django.test.client import MULTIPART_CONTENT, encode_multipart
 
 from django_kaleidoscope.context import KaleidoscopeContext
@@ -33,7 +34,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from django.http import HttpRequest
-    from django.test import Client, RequestFactory
 
 
 def _view_target(request: HttpRequest) -> HttpResponse:
@@ -43,6 +43,8 @@ def _view_target(request: HttpRequest) -> HttpResponse:
 
 
 def _view_described(request: HttpRequest, func: object) -> dict:
+    assert callable(func)
+
     request.resolver_match = SimpleNamespace(
         args=(),
         func=func,
@@ -63,6 +65,8 @@ def _view_described(request: HttpRequest, func: object) -> dict:
 
 @pytest.mark.django_db
 def test_request_panel_describes_the_last_page_and_its_view(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?queries=0&token=described', headers={'X-Custom': 'value'})
 
     data = panel_data(toolbar_client, 'request')
@@ -80,6 +84,8 @@ def test_request_panel_describes_the_last_page_and_its_view(toolbar_client: Clie
 
 @pytest.mark.django_db
 def test_request_panel_ignores_ajax_requests(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
     toolbar_client.get('/work/', headers=HEADERS_AJAX)
 
@@ -90,6 +96,8 @@ def test_request_panel_ignores_ajax_requests(toolbar_client: Client) -> None:
 def test_request_panel_lets_a_view_read_the_body_of_a_multipart_post(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     fields = {'name': 'value', 'other': 'field'}
     response = toolbar_client.post('/body/', fields)
 
@@ -104,6 +112,8 @@ def test_request_panel_lets_a_view_read_the_body_of_a_multipart_post(
 
 @pytest.mark.django_db
 def test_request_panel_records_form_fields_the_view_parsed(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     fields = {'name': 'value'}
 
     toolbar_client.post('/work/', fields)
@@ -119,6 +129,8 @@ def test_request_panel_survives_a_multipart_body_without_a_boundary(
     toolbar_client: Client,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     body = encode_multipart('boundary', {'name': 'value'})
     response = toolbar_client.post('/plain/', body, content_type='multipart/form-data')
 
@@ -129,6 +141,8 @@ def test_request_panel_survives_a_multipart_body_without_a_boundary(
 
 @pytest.mark.django_db
 def test_request_panel_reads_a_well_formed_multipart_body(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     body = encode_multipart('boundary', {'name': 'value'})
     content_type = MULTIPART_CONTENT.replace('BoUnDaRyStRiNg', 'boundary')
     response = toolbar_client.post('/plain/', body, content_type=content_type)
@@ -139,6 +153,8 @@ def test_request_panel_reads_a_well_formed_multipart_body(toolbar_client: Client
 
 @pytest.mark.django_db
 def test_request_panel_shows_view_arguments_json_cannot_hold(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/color/crimson/')
 
     data = panel_data(toolbar_client, 'request')
@@ -148,6 +164,8 @@ def test_request_panel_shows_view_arguments_json_cannot_hold(toolbar_client: Cli
 
 @pytest.mark.django_db
 def test_request_panel_keeps_view_arguments_json_can_hold(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     identifier = uuid.uuid4()
 
     toolbar_client.get(f'/uuid/{identifier}/')
@@ -159,6 +177,8 @@ def test_request_panel_keeps_view_arguments_json_can_hold(toolbar_client: Client
 
 @pytest.mark.django_db
 def test_request_panel_summary_names_method_status_and_path(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
 
     summaries = {panel['id']: panel['summary'] for panel in panels_listed(toolbar_client)}
@@ -167,6 +187,8 @@ def test_request_panel_summary_names_method_status_and_path(toolbar_client: Clie
 
 
 def test_request_panel_summary_is_empty_before_any_request(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     summaries = {panel['id']: panel['summary'] for panel in panels_listed(toolbar_client)}
 
     assert summaries['request'] == ''
@@ -178,6 +200,8 @@ def test_url_path_shortened_keeps_the_path_within_its_length() -> None:
 
 
 def test_request_panel_names_the_view_a_partial_wraps(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     func = functools.partial(functools.partial(_view_target))
     view = _view_described(request_factory.get('/target/'), func)
 
@@ -187,6 +211,8 @@ def test_request_panel_names_the_view_a_partial_wraps(request_factory: RequestFa
 def test_request_panel_stops_unwrapping_partials_at_the_depth_maximum(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     func: object = _view_target
 
     for level in range(PARTIAL_DEPTH_MAX + 1):
@@ -211,6 +237,11 @@ def test_url_path_shortened_refuses_a_url_or_a_length_it_cannot_use(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert isinstance(url, int | str)
+    assert length_max > 0
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         _url_path_shortened(url, length_max)  # ty:ignore[invalid-argument-type]
 
@@ -238,6 +269,8 @@ def _checks_collected(
     *,
     is_ajax: bool = False,
 ) -> RequestPanel:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = RequestPanel()
     request = request_factory.get('/')
     context = KaleidoscopeContext(is_ajax=is_ajax)
@@ -264,6 +297,8 @@ def _described(request: HttpRequest) -> dict:
 def test_request_panel_shows_the_session_and_leaves_it_as_it_found_it(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     session = SessionStore()
     session['cart'] = [1, 2]
     session.accessed = False
@@ -285,6 +320,8 @@ def test_request_panel_reports_a_session_it_cannot_read(
     request_factory: RequestFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     request = request_factory.get('/')
     request.session = _SessionUnreadable()
 
@@ -299,6 +336,8 @@ def test_request_panel_reports_a_session_it_cannot_read(
 def test_request_panel_has_no_session_or_user_without_their_middleware(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
 
     data = panel_data(toolbar_client, 'request')
@@ -312,6 +351,8 @@ def test_request_panel_has_no_session_or_user_without_their_middleware(
 def test_request_panel_describes_a_signed_in_user_and_an_anonymous_one(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     reader = User.objects.create_user('reader')
     signed_in = request_factory.get('/')
     signed_in.user = reader
@@ -341,6 +382,8 @@ def test_request_panel_reports_a_user_it_cannot_read(
     request_factory: RequestFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     request = request_factory.get('/')
     request.user = _UserUnreadable()
 
@@ -352,6 +395,8 @@ def test_request_panel_reports_a_user_it_cannot_read(
 def test_request_panel_records_each_permission_check_with_its_result(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     reader = User.objects.create_user('reader')
     admin = User.objects.create_superuser('admin', password='unused')
     author = Author.objects.create(name='checked')
@@ -393,6 +438,8 @@ def test_request_panel_records_each_permission_check_with_its_result(
 def test_request_panel_records_a_check_whose_arguments_are_named(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     reader = User.objects.create_user('reader')
     admin = User.objects.create_superuser('admin', password='unused')
     author = Author.objects.create(name='checked')
@@ -417,6 +464,8 @@ def test_request_panel_records_a_check_whose_arguments_are_named(
 def test_request_panel_closes_the_checks_of_an_ajax_request(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     logs: list[object] = []
 
     def checks_run() -> None:
@@ -433,6 +482,8 @@ def test_request_panel_closes_the_checks_of_an_ajax_request(
 def test_a_permission_check_from_work_that_outlived_its_response_is_not_recorded(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = RequestPanel()
     request = request_factory.get('/')
     context = KaleidoscopeContext()
@@ -459,6 +510,9 @@ def test_permission_checks_past_the_maximum_are_not_recorded(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     monkeypatch.setattr(request_panel, 'PERMISSION_CHECKS_MAX', 1)
 
     def checks_run() -> None:
@@ -474,6 +528,9 @@ def test_a_new_kind_of_check_past_the_group_maximum_is_not_recorded(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     monkeypatch.setattr(request_panel, 'PERMISSION_GROUPS_MAX', 1)
 
     def checks_run() -> None:
@@ -490,6 +547,10 @@ def test_a_check_that_cannot_be_recorded_is_logged_and_still_answered(
     request_factory: RequestFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     answers: list[object] = []
 
     def record_broken(log: object, **keywords: object) -> None:
@@ -527,6 +588,8 @@ def test_install_wraps_each_permission_method_once_and_uninstall_restores_them()
 
 
 def test_install_patches_nothing_without_the_auth_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(request_panel.apps, 'is_installed', lambda _label: False)
 
     original = vars(PermissionsMixin)['has_perm']

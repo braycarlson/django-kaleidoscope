@@ -30,11 +30,11 @@ function toggle() {
             >
                 <ChevronRight
                     :size="14"
-                    class="opacity-40 transition-transform duration-150"
+                    class="text-ks-muted transition-transform duration-150"
                     :class="is_open ? 'rotate-90' : ''"
                 />
                 {{ title }}
-                <span v-if="count !== undefined" class="opacity-30 font-normal">({{ count }})</span>
+                <span v-if="count !== undefined" class="text-ks-muted font-normal">({{ count }})</span>
             </div>
             <CopyButton
                 v-if="value_copy !== undefined"

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { fetch_fake_create, type FetchFake } from '../../support/fetch';
@@ -16,11 +16,17 @@ const TEMPLATES = Object.freeze([
     { context_keys: [], duration_ms: 1, name: 'books/row.html' },
 ]);
 
+const TEMPLATES_PER_REQUEST_MAX = 2_048;
+
 function data_build(templates: TemplateShown[] = [...TEMPLATES]) {
+    assert(templates.length <= TEMPLATES_PER_REQUEST_MAX, 'the templates overflow one request');
+
     return { count: templates.length, templates: templates, total_time: 19.5 };
 }
 
 async function panel_mount(data = data_build()): Promise<{ fake: FetchFake; wrapper: VueWrapper }> {
+    assert(Object.keys(data).length <= 3, 'the data names more fields than the panel reads');
+
     const fake = fetch_fake_create();
 
     vi.stubGlobal('fetch', fake.fetch);
@@ -35,6 +41,8 @@ async function panel_mount(data = data_build()): Promise<{ fake: FetchFake; wrap
 }
 
 async function mount_reported(templates: unknown[]): Promise<string> {
+    assert(templates.length > 0, 'the templates are empty');
+
     let thrown = '';
 
     try {
@@ -47,13 +55,26 @@ async function mount_reported(templates: unknown[]): Promise<string> {
 }
 
 function names_listed(wrapper: VueWrapper): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     const cells = wrapper.findAll('tbody tr td:first-child span');
 
-    return cells.map(function(cell) { return cell.text(); });
+    return cells.map(function(cell) {
+        assert(cell.exists(), 'the cell is missing');
+
+        return cell.text();
+    });
 }
 
 function header_named(wrapper: VueWrapper, label: string) {
-    const header = wrapper.findAll('th').find(function(cell) { return cell.text() === label; });
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+    assert(label.length > 0, 'the header label is empty');
+
+    const header = wrapper.findAll('th').find(function(cell) {
+        assert(cell.exists(), 'the cell is missing');
+
+        return cell.text() === label;
+    });
 
     if (header === undefined) throw new Error('no header is named ' + label);
 
@@ -61,7 +82,12 @@ function header_named(wrapper: VueWrapper, label: string) {
 }
 
 function row_named(wrapper: VueWrapper, name: string) {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+    assert(name.length > 0, 'the row name is empty');
+
     const row = wrapper.findAll('tbody tr').find(function(candidate) {
+        assert(candidate.exists(), 'the candidate row is missing');
+
         return candidate.find('td span').text() === name;
     });
 
@@ -76,11 +102,17 @@ describe('TemplatesPanel listing', function() {
         const durations = wrapper.findAll('tbody tr td:nth-child(2) span');
 
         expect(names_listed(wrapper)).toEqual(['books/list.html', '<inline>', 'books/row.html']);
-        expect(durations.map(function(cell) { return cell.classes().join(' '); })).toEqual([
-            'text-orange-500 font-semibold',
-            'text-yellow-500',
+
+        expect(durations.map(function(cell) {
+            assert(cell.exists(), 'the cell is missing');
+
+            return cell.classes().join(' ');
+        })).toEqual([
+            'text-ks-warning font-semibold',
+            'text-ks-caution',
             '',
         ]);
+
         expect(wrapper.find('tbody tr td span.italic').text()).toBe('<inline>');
     });
 
@@ -114,7 +146,11 @@ describe('TemplatesPanel context', function() {
 
         const keys = wrapper.findAll('button.font-mono');
 
-        expect(keys.map(function(key) { return key.text(); })).toEqual(['book', 'title']);
+        expect(keys.map(function(key) {
+            assert(key.exists(), 'the key button is missing');
+
+            return key.text();
+        })).toEqual(['book', 'title']);
 
         await keys[1]?.trigger('click');
         await flushPromises();
@@ -147,12 +183,14 @@ describe('TemplatesPanel context', function() {
         await wrapper.findAll('button.font-mono')[0]?.trigger('click');
         await flushPromises();
 
+        expect(wrapper.find('button.font-mono').classes()).toContain('text-ks-accent');
+
         const templates = [{ context_keys: ['book'], duration_ms: 2, name: 'other.html' }];
 
         await wrapper.setProps({ data: data_build(templates) });
         await row_named(wrapper, 'other.html').trigger('click');
 
-        expect(wrapper.find('button.font-mono').classes()).not.toContain('text-purple-200');
+        expect(wrapper.find('button.font-mono').classes()).not.toContain('text-ks-accent');
     });
 });
 
@@ -180,6 +218,8 @@ describe('TemplatesPanel checks', function() {
             'TypeError: context keys must be a list: abc',
         ],
     ])('refuses the template %j', async function(template, message) {
+        assert(Object.keys(template).length > 0, 'the template is empty');
+
         const reported = await mount_reported([template]);
 
         expect(reported).toContain(message);

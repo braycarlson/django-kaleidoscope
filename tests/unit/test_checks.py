@@ -24,6 +24,8 @@ PANEL_TIMER_OLD = 'kaleidoscope.panels.timer.TimerPanel'
 
 
 def _identifiers(warnings: list) -> list[str]:
+    assert isinstance(warnings, list)
+
     return [warning.id for warning in warnings]
 
 
@@ -36,12 +38,16 @@ def _identifiers(warnings: list) -> list[str]:
         ([MIDDLEWARE_KALEIDOSCOPE, MIDDLEWARE_GZIP], ['kaleidoscope.W003']),
         ([MIDDLEWARE_GZIP, MIDDLEWARE_KALEIDOSCOPE], []),
         (['no.such.Middleware', MIDDLEWARE_KALEIDOSCOPE], []),
+        ([7, MIDDLEWARE_KALEIDOSCOPE], []),
     ],
 )
 def test_middleware_check_warns_about_a_missing_doubled_or_misplaced_toolbar(
     middleware: list[str],
     expected: list[str],
 ) -> None:
+    assert isinstance(middleware, list)
+    assert isinstance(expected, list)
+
     with override_settings(MIDDLEWARE=middleware):
         assert _identifiers(check_middleware(None)) == expected
 
@@ -59,6 +65,10 @@ def test_internal_ips_check_warns_only_when_nothing_could_show_the_toolbar(
     internal_ips: list[str],
     expected: list[str],
 ) -> None:
+    assert isinstance(callback, str | None)
+    assert isinstance(internal_ips, list)
+    assert isinstance(expected, list)
+
     with override_settings(KALEIDOSCOPE_SHOW_CALLBACK=callback, INTERNAL_IPS=internal_ips):
         assert _identifiers(check_internal_ips(None)) == expected
 
@@ -113,6 +123,9 @@ def test_panels_check_warns_about_unimportable_and_foreign_panels(
     panels: list[str],
     expected: list[str],
 ) -> None:
+    assert isinstance(panels, list)
+    assert isinstance(expected, list)
+
     with override_settings(KALEIDOSCOPE_PANELS=panels):
         assert _identifiers(check_panels(None)) == expected
 
@@ -132,12 +145,25 @@ def test_ignore_paths_check_warns_about_anything_but_a_list_of_prefixes(
     ignore_paths: object,
     expected: list[str],
 ) -> None:
+    assert isinstance(ignore_paths, list | str | tuple | None)
+    assert isinstance(expected, list)
+
     with override_settings(KALEIDOSCOPE_IGNORE_PATHS=ignore_paths):
         assert _identifiers(check_ignore_paths(None)) == expected
 
 
 @pytest.mark.parametrize('panels', ['django_kaleidoscope.panels.timer.TimerPanel', None])
 def test_panels_check_warns_once_about_panels_that_are_not_a_list(panels: object) -> None:
+    assert not isinstance(panels, list | tuple)
+
+    with override_settings(KALEIDOSCOPE_PANELS=panels):
+        assert _identifiers(check_panels(None)) == ['kaleidoscope.W008']
+
+
+@pytest.mark.parametrize('panels', [[7], ['django_kaleidoscope.panels.timer.TimerPanel', None]])
+def test_panels_check_warns_once_about_an_entry_that_is_not_a_dotted_path(panels: list) -> None:
+    assert not all(isinstance(entry, str) for entry in panels)
+
     with override_settings(KALEIDOSCOPE_PANELS=panels):
         assert _identifiers(check_panels(None)) == ['kaleidoscope.W008']
 

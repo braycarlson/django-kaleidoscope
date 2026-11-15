@@ -26,6 +26,11 @@ class SimulationFailureError(SimulationError):
         seed: int,
         step: int,
     ) -> None:
+        assert isinstance(cause, BaseException)
+        assert isinstance(journal_tail, list)
+        assert seed >= 0
+        assert step >= 0
+
         self.cause = cause
         self.seed = seed
         self.step = step

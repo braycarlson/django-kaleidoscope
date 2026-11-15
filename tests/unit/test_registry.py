@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpResponse
 from django.template import Template
-from django.test import override_settings
+from django.test import RequestFactory, override_settings
 
 from django_kaleidoscope import registry
 from django_kaleidoscope.context import KaleidoscopeContext
@@ -20,7 +20,6 @@ from tests.toolbar import PANEL_IDS_DEFAULT
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
-    from django.test import RequestFactory
 
 
 class _Recorder:
@@ -30,6 +29,9 @@ class _Recorder:
 
 class _PanelSync(Panel, RequestHook, ResponseHook):
     def __init__(self, panel_id: str, recorder: _Recorder, *, isolate: bool = False) -> None:
+        assert isinstance(panel_id, str)
+        assert isinstance(recorder, _Recorder)
+
         super().__init__()
 
         self.isolate = isolate
@@ -84,6 +86,8 @@ class _PanelBroken(_PanelSync):
 
 
 def _cycle_run(panel_registry: PanelRegistry, request: HttpRequest) -> KaleidoscopeContext:
+    assert isinstance(panel_registry, PanelRegistry)
+
     panels = panel_registry.active()
     context = KaleidoscopeContext(panels=panels)
     response = HttpResponse()
@@ -116,6 +120,8 @@ def test_registry_loads_only_the_configured_panels() -> None:
 
 
 def test_registry_refuses_more_panels_than_the_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(registry, 'PANELS_MAX', 2)
 
     with pytest.raises(ImproperlyConfigured, match='over the limit of 2'):
@@ -141,6 +147,8 @@ def test_registry_answers_none_for_an_unknown_panel() -> None:
 def test_request_hooks_run_in_order_and_response_hooks_in_reverse(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     recorder = _Recorder()
     panels = [_PanelSync('first', recorder), _PanelSync('second', recorder)]
 
@@ -155,6 +163,8 @@ def test_request_hooks_run_in_order_and_response_hooks_in_reverse(
 
 
 def test_disabled_panels_are_skipped(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     recorder = _Recorder()
     disabled = _PanelSync('disabled', recorder)
     disabled.enabled = False
@@ -168,6 +178,8 @@ def test_disabled_panels_are_skipped(request_factory: RequestFactory) -> None:
 def test_an_enabled_isolated_panel_suspends_every_other_panel(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     recorder = _Recorder()
     panels = [_PanelSync('normal', recorder), _PanelSync('isolated', recorder, isolate=True)]
 
@@ -177,6 +189,8 @@ def test_an_enabled_isolated_panel_suspends_every_other_panel(
 
 
 def test_the_panel_set_is_fixed_for_the_whole_request(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     recorder = _Recorder()
     first = _PanelSync('first', recorder)
     second = _PanelSync('second', recorder)
@@ -203,6 +217,9 @@ def test_a_raising_hook_is_logged_and_the_others_still_run(
     request_factory: RequestFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     recorder = _Recorder()
 
     panels = [
@@ -258,6 +275,8 @@ def test_registry_refuses_a_panel_identifier_registered_twice() -> None:
 
 
 def test_registry_refuses_more_panels_than_it_holds(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(registry, 'PANELS_MAX', 1)
     recorder = _Recorder()
 
@@ -268,6 +287,12 @@ def test_registry_refuses_more_panels_than_it_holds(monkeypatch: pytest.MonkeyPa
 @override_settings(KALEIDOSCOPE_PANELS='django_kaleidoscope.panels.timer.TimerPanel')
 def test_panels_load_refuses_a_setting_that_is_not_a_list() -> None:
     with pytest.raises(ImproperlyConfigured, match='must be a list or tuple, not str'):
+        panels_load()
+
+
+@override_settings(KALEIDOSCOPE_PANELS=[7])
+def test_panels_load_refuses_an_entry_that_is_not_a_dotted_path() -> None:
+    with pytest.raises(ImproperlyConfigured, match='entry 7 is not a dotted path'):
         panels_load()
 
 
@@ -364,6 +389,8 @@ def test_enabled_set_refuses_a_panel_from_another_registry() -> None:
 
 
 def test_hooks_refuse_a_panel_list_from_another_registry(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     recorder = _Recorder()
     panel_registry = PanelRegistry([_PanelSync('panel', recorder)])
     stranger = [_PanelSync('stranger', recorder)]
@@ -396,6 +423,8 @@ def test_get_fails_loudly_for_a_panel_renamed_after_registration() -> None:
 
 
 def test_hooks_refuse_arguments_of_the_wrong_kind(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     recorder = _Recorder()
     panel = _PanelSync('panel', recorder)
     panel_registry = PanelRegistry([panel])

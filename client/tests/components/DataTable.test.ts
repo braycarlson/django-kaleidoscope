@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import DataTable from '../../src/components/DataTable.vue';
@@ -19,6 +19,8 @@ const COLUMNS: readonly TableColumn<Row>[] = Object.freeze([COLUMN_NAME]);
 const ROWS: readonly Row[] = Object.freeze([{ name: 'alpha' }, { name: 'beta' }]);
 
 function table_mount(columns: readonly TableColumn<Row>[]): VueWrapper {
+    assert(columns.length <= 1, 'the columns outnumber the fields of a row');
+
     const props = { columns: columns, data: ROWS, expandable: true };
 
     return mount(DataTable as Component, { props: props }) as VueWrapper;
@@ -39,7 +41,11 @@ describe('DataTable rows', function() {
 
         await wrapper.setProps({ sorting_default: [{ desc: true, id: 'name' }] });
 
-        const names = wrapper.findAll('tbody tr td').map(function(cell) { return cell.text(); });
+        const names = wrapper.findAll('tbody tr td').map(function(cell) {
+            assert(cell.exists(), 'the cell is missing');
+
+            return cell.text();
+        });
 
         expect(names).toEqual(['beta', 'alpha']);
     });

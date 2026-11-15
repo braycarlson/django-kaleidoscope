@@ -10,6 +10,7 @@ from django.http import HttpRequest
 from django.urls import Resolver404, resolve
 from line_profiler import LineProfiler
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
@@ -24,6 +25,10 @@ PATH_TAIL_SEGMENTS = 3
 
 
 def _function_result(filename: str, line_start: int, name: str, timings: list, unit: float) -> dict:
+    assert_instance(filename, str, 'filename')
+    assert_that(line_start >= 0, 'the start line is negative')
+    assert_instance(name, str, 'name')
+
     if not isinstance(timings, list):
         message = f'timings must be a list, not {type(timings).__name__}'
         raise TypeError(message)
@@ -66,8 +71,10 @@ def _functions_resolved(request: HttpRequest) -> list:
         message = f'the line profiler resolves an HttpRequest, not {type(request).__name__}'
         raise TypeError(message)
 
+    urlconf = getattr(request, 'urlconf', None)
+
     try:
-        match = resolve(request.path_info)
+        match = resolve(request.path_info, urlconf=urlconf)
     except Resolver404:
         return []
 
@@ -131,6 +138,7 @@ def _results_build(stats: object) -> list[dict]:
             continue
 
         filename, line_start, name = key
+
         result = _function_result(
             filename,
             line_start,
@@ -147,6 +155,8 @@ def _results_build(stats: object) -> list[dict]:
 
 
 def _total_time_ms(result: dict) -> float:
+    assert_instance(result, dict, 'result')
+
     return result['total_time_ms']
 
 

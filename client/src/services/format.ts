@@ -1,8 +1,22 @@
+import { assert } from '../assert';
 import type { CopyFormat, CopyValue } from '../types';
+
+const COPY_FORMATS: readonly string[] = Object.freeze(['json', 'table', 'text']);
+
+const COPY_VALUE_TYPES: readonly string[] = Object.freeze([
+    'boolean',
+    'number',
+    'object',
+    'string',
+    'undefined',
+]);
 
 const JSON_INDENT_MAX = 10;
 
 export function text_resolve(value: CopyValue | null | undefined, format?: CopyFormat): string {
+    assert(COPY_VALUE_TYPES.includes(typeof value), 'the copy value has no JSON form');
+    assert(format === undefined || COPY_FORMATS.includes(format), 'the copy format is unknown');
+
     if (typeof value === 'string') return value;
     if (value === null) return '';
     if (value === undefined) return '';
@@ -15,6 +29,8 @@ export function text_resolve(value: CopyValue | null | undefined, format?: CopyF
 }
 
 function is_file_path(key: string): boolean {
+    assert(typeof key === 'string', 'the key is not a string');
+
     return /^[A-Za-z]:[\\/]/.test(key)
         || key.startsWith('/')
         || /\.(py|js|ts|vue|html|css|json|yaml|yml|toml|cfg|ini|txt|md|rst|sh|sql)$/i.test(key);
@@ -25,6 +41,8 @@ function is_multiline(value: unknown): value is string {
 }
 
 export function value_format(value: unknown, indent = 0): string {
+    assert(typeof indent === 'number', 'the indent is not a number');
+
     if (!Number.isInteger(indent)) throw new RangeError('an indent must be an integer: ' + indent);
     if (indent < 0) throw new RangeError('an indent must not be negative: ' + indent);
 
@@ -42,12 +60,26 @@ export function value_format(value: unknown, indent = 0): string {
 }
 
 function plain_text_format(value: Record<string, unknown> | unknown[]): string {
+    assert(typeof value !== 'string', 'the value is already text');
+
     if (Array.isArray(value)) {
-        return value.map(function(item) {
+        return value.map(function(item: unknown) {
             if (object_is(item)) {
-                return Object.entries(item)
-                    .map(function(pair) { return pair[0] + ': ' + value_format(pair[1]); })
+                const text = Object.entries(item)
+                    .map(function(pair) {
+                        assert(Object.hasOwn(item, pair[0]), 'the item lacks the key of the pair');
+
+                        const line = pair[0] + ': ' + value_format(pair[1]);
+
+                        assert(line.startsWith(pair[0]), 'the line does not open with its key');
+
+                        return line;
+                    })
                     .join(', ');
+
+                assert(text.length >= Object.keys(item).length, 'the text is too short');
+
+                return text;
             }
 
             return value_format(item);
@@ -97,7 +129,24 @@ function cell_format(value: unknown): string {
     return typeof value;
 }
 
+function table_line(cells: readonly string[], widths: readonly number[]): string {
+    assert(cells.length === widths.length, 'the cells differ in count from the widths');
+    assert(widths.length > 0, 'the widths are empty');
+
+    return cells.map(function(cell, index) {
+        assert(index < widths.length, 'the cell index overruns the widths');
+
+        const width = widths[index] ?? 0;
+
+        assert(cell.length <= width, 'the cell is wider than its column');
+
+        return cell.padEnd(width);
+    }).join('  ');
+}
+
 export function table_format(value: Record<string, unknown> | unknown[]): string {
+    assert(typeof value !== 'string', 'the value is already text');
+
     const items: unknown[] = Array.isArray(value) ? value : [value];
 
     if (items.length === 0) return '';
@@ -118,12 +167,19 @@ export function table_format(value: Record<string, unknown> | unknown[]): string
 
     if (columns.length === 0) return plain_text_format(value);
 
-    const widths: number[] = columns.map(function(column) { return column.length; });
+    const widths: number[] = columns.map(function(column) {
+        assert(column_set.has(column), 'the column is not in the column set');
 
-    const formatted_rows: string[][] = items.map(function(item) {
+        return column.length;
+    });
+
+    const formatted_rows: string[][] = items.map(function(item: unknown) {
         const row = row_of(item);
 
         return columns.map(function(column, column_index) {
+            assert(column_set.has(column), 'the column is not in the column set');
+            assert(column_index < widths.length, 'the column index overruns the widths');
+
             const text = cell_format(row[column]);
 
             if (text.length > (widths[column_index] ?? 0)) {
@@ -134,11 +190,11 @@ export function table_format(value: Record<string, unknown> | unknown[]): string
         });
     });
 
-    const header = columns.map(function(column, index) {
-        return column.padEnd(widths[index] ?? 0);
-    }).join('  ');
+    const header = table_line(columns, widths);
 
     const separator = widths.map(function(width) {
+        assert(width >= 0, 'the column width is negative');
+
         return '-'.repeat(width);
     }).join('  ');
 
@@ -148,9 +204,9 @@ export function table_format(value: Record<string, unknown> | unknown[]): string
     }
 
     const body = formatted_rows.map(function(row) {
-        return row.map(function(cell, index) {
-            return cell.padEnd(widths[index] ?? 0);
-        }).join('  ');
+        assert(row.length === columns.length, 'the row has the wrong cell count');
+
+        return table_line(row, widths);
     }).join('\n');
 
     return header + '\n' + separator + '\n' + body;

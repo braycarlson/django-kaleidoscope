@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { fetch_fake_create } from '../support/fetch';
 
+const SCRIPT_NAMES = Object.freeze(['', '/app', '/a/b', '/my%20app', '/caf%C3%A9']);
 const SQL_FORMATTED = 'SELECT\n    id\nFROM\n    book\nWHERE\n    id = 1';
 
 async function api_load() {
@@ -12,6 +13,17 @@ async function api_load() {
     const module = await import('../../src/services/api');
 
     return { ...module, fake };
+}
+
+function script_add(script_name: string): HTMLScriptElement {
+    assert(!script_name.endsWith('/'), 'the script name ends with a slash');
+
+    const script = document.createElement('script');
+
+    script.src = script_name + '/__kaleidoscope__/static/kaleidoscope.js';
+    document.body.appendChild(script);
+
+    return script;
 }
 
 async function formatter_load() {
@@ -58,6 +70,44 @@ describe('json_fetch', function() {
         fake.take('kaleidoscope.css').resolve(200, '');
 
         await expect(pending).resolves.toBeInstanceOf(Response);
+    });
+});
+
+describe('toolbar_url', function() {
+    afterEach(function() {
+        document.body.innerHTML = '';
+    });
+
+    it('builds the address of the toolbar script from the script that loaded it', async function() {
+        const { toolbar_url_prefix_read } = await api_load();
+
+        for (const script_name of SCRIPT_NAMES) {
+            const script = script_add(script_name);
+            const prefix = toolbar_url_prefix_read(document);
+
+            expect(prefix + 'static/kaleidoscope.js').toBe(new URL(script.src).pathname);
+
+            script.remove();
+        }
+    });
+
+    it('falls back to the root of the site without a toolbar script', async function() {
+        const { toolbar_url, toolbar_url_prefix_read } = await api_load();
+
+        expect(toolbar_url_prefix_read(document)).toBe('/__kaleidoscope__/');
+        expect(toolbar_url('panels/')).toBe('/__kaleidoscope__/panels/');
+    });
+
+    it('fetches below the script name and refuses the root of the site', async function() {
+        script_add('/app');
+
+        const { fake, json_fetch, toolbar_url } = await api_load();
+        const pending = json_fetch(toolbar_url('panels/'));
+
+        fake.take('/app/__kaleidoscope__/panels/').resolve(200, { panels: [] });
+
+        await expect(pending).resolves.toEqual({ panels: [] });
+        expect(function() { return json_fetch('/__kaleidoscope__/panels/'); }).toThrow(RangeError);
     });
 });
 

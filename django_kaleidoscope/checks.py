@@ -5,6 +5,7 @@ from django.core import checks
 from django.middleware.gzip import GZipMiddleware
 from django.utils.module_loading import import_string
 
+from django_kaleidoscope.assertion import assert_that
 from django_kaleidoscope.middleware import KaleidoscopeMiddleware
 from django_kaleidoscope.panel import Panel
 from django_kaleidoscope.registry import DEFAULT_PANELS, PANELS_MAX
@@ -16,10 +17,13 @@ MIDDLEWARE_MAX = 256
 SETTING_SEQUENCE_TYPES = (list, tuple)
 
 
-def _is_middleware_class(middleware_class: type, middleware_path: str) -> bool:
+def _is_middleware_class(middleware_class: type, middleware_path: object) -> bool:
     if not inspect.isclass(middleware_class):
         message = f'middleware_class must be a class: {middleware_class!r}'
         raise TypeError(message)
+
+    if not isinstance(middleware_path, str):
+        return False
 
     try:
         cls = import_string(middleware_path)
@@ -27,6 +31,15 @@ def _is_middleware_class(middleware_class: type, middleware_path: str) -> bool:
         return False
 
     return _is_subclass(cls, middleware_class)
+
+
+def _is_path_sequence(paths: object, path_count_max: int) -> bool:
+    assert_that(path_count_max > 0, 'the path count maximum is not positive')
+
+    if not isinstance(paths, SETTING_SEQUENCE_TYPES):
+        return False
+
+    return all(isinstance(path, str) for path in paths[:path_count_max])
 
 
 def _is_subclass(value: object, base: type) -> bool:
@@ -211,7 +224,7 @@ def check_panels(
     errors = []
     panel_paths = getattr(settings, 'KALEIDOSCOPE_PANELS', DEFAULT_PANELS)
 
-    if not isinstance(panel_paths, SETTING_SEQUENCE_TYPES):
+    if not _is_path_sequence(panel_paths, PANELS_MAX):
         warning = checks.Warning(
             'KALEIDOSCOPE_PANELS must be a list or tuple of dotted paths to Panel classes.',
             hint='Set KALEIDOSCOPE_PANELS to a list of dotted paths, like the default panels.',

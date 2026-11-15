@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
-import { fetch_native } from '../../services/api';
+import { fetch_native, toolbar_url } from '../../services/api';
 import PrismCode from './PrismCode.vue';
 
 interface PathStep {
@@ -74,7 +74,7 @@ function load() {
     loading.value = true;
     error.value = null;
 
-    const url = '/__kaleidoscope__/panels/templates/action/value/'
+    const url = toolbar_url('panels/templates/action/value/')
         + '?template=' + props.template_index
         + '&path=' + encodeURIComponent(JSON.stringify(props.path));
 
@@ -206,20 +206,20 @@ function sub_path(step: PathStep): PathStep[] {
     <div>
         <div
             class="flex items-baseline gap-1.5 px-1 py-0.5 rounded-sm leading-5"
-            :class="[can_expand ? 'hover:bg-white/3 cursor-pointer' : '']"
+            :class="[can_expand ? 'hover:bg-ks-hover cursor-pointer' : '']"
             @click="toggle"
         >
             <span class="w-3 shrink-0 inline-flex items-center justify-center self-center">
                 <ChevronRight
                     v-if="can_expand"
                     :size="12"
-                    class="opacity-40 transition-transform"
+                    class="text-ks-muted transition-transform"
                     :class="expanded ? 'rotate-90' : ''"
                 />
             </span>
 
-            <span v-if="label" class="font-mono text-[12px] text-blue-300 shrink-0 leading-5">{{ label }}</span>
-            <span v-if="label && separator" class="text-gray-500 text-[12px] shrink-0 leading-5">{{ separator }}</span>
+            <span v-if="label" class="font-mono text-[12px] text-ks-sky shrink-0 leading-5">{{ label }}</span>
+            <span v-if="label && separator" class="text-ks-faint text-[12px] shrink-0 leading-5">{{ separator }}</span>
             <span class="flex-1 min-w-0 leading-5 inline-block">
                 <PrismCode v-if="loaded_value && is_container(loaded_value.type) && expanded" :code="container_header(loaded_value)" />
                 <PrismCode v-else-if="loaded_value && !is_container(loaded_value.type)" :code="code_for_leaf(loaded_value)" />
@@ -228,10 +228,10 @@ function sub_path(step: PathStep): PathStep[] {
         </div>
 
         <div v-if="expanded" class="pl-4">
-            <div v-if="loading" class="text-[11px] opacity-40 italic px-1 py-0.5 leading-5">Loading...</div>
-            <div v-else-if="error" class="text-[12px] text-red-400 px-1 py-0.5 leading-5">Error: {{ error }}</div>
+            <div v-if="loading" class="text-[11px] text-ks-muted italic px-1 py-0.5 leading-5">Loading...</div>
+            <div v-else-if="error" class="text-[12px] text-ks-danger px-1 py-0.5 leading-5">Error: {{ error }}</div>
             <template v-else-if="loaded_value">
-                <div v-if="loaded_value.error" class="text-[12px] text-red-400 px-1 py-0.5 leading-5">
+                <div v-if="loaded_value.error" class="text-[12px] text-ks-danger px-1 py-0.5 leading-5">
                     QuerySet error: {{ loaded_value.error }}
                 </div>
                 <template v-if="is_container(loaded_value.type)">
@@ -246,7 +246,7 @@ function sub_path(step: PathStep): PathStep[] {
                         :separator="children_separator(loaded_value)"
                         :depth="(depth || 0) + 1"
                     />
-                    <div v-if="loaded_value.truncated" class="text-[11px] opacity-30 italic px-1 py-0.5 leading-5">
+                    <div v-if="loaded_value.truncated" class="text-[11px] text-ks-muted italic px-1 py-0.5 leading-5">
                         ... {{ loaded_value.truncated }} more
                     </div>
                 </template>

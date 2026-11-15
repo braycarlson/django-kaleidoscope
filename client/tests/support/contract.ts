@@ -1,4 +1,5 @@
 import fc, { type Arbitrary } from 'fast-check';
+import { assert } from 'vitest';
 import contract from '../contract/panels.json';
 
 export interface Schema {
@@ -29,10 +30,14 @@ const KEY_ARBITRARY = fc.string({ maxLength: 8, minLength: 1 }).filter(text_safe
 const NODES_MAX = 100_000;
 
 export function text_safe(text: string): boolean {
+    assert(typeof text === 'string', 'the text is not a string');
+
     return !/undefined|NaN|\[object/.test(text);
 }
 
 export function texts_unsafe(element: Element): string[] {
+    assert(element.nodeType === Node.ELEMENT_NODE, 'the root is not an element');
+
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const unsafe: string[] = [];
 
@@ -58,17 +63,24 @@ const VALUE_ARBITRARY: Arbitrary<unknown> = fc.oneof(
 );
 
 function number_finite_is(value: unknown): boolean {
+    assert(value !== undefined, 'the value is not JSON');
+
     if (typeof value !== 'number') return false;
     return Number.isFinite(value);
 }
 
 function record_is(value: unknown): boolean {
+    assert(value !== undefined, 'the value is not JSON');
+
     if (value === null) return false;
     if (typeof value !== 'object') return false;
     return !Array.isArray(value);
 }
 
 function type_matches(value: unknown, name: string): boolean {
+    assert(value !== undefined, 'the value is not JSON');
+    assert(name.length > 0, 'the type name is empty');
+
     switch (name) {
         case 'array':
             return Array.isArray(value);
@@ -95,6 +107,11 @@ function object_errors(
     path: string,
     stack: StackEntry[],
 ): string[] {
+    assert(!Array.isArray(value), 'the value is an array, not an object');
+    assert(node.type !== undefined, 'the schema node has no type');
+    assert(path.startsWith('$'), 'the path does not start at the root');
+    assert(stack.length <= NODES_MAX, 'the stack holds more than the node limit');
+
     const errors: string[] = [];
     const properties = node.properties ?? {};
     const additional = node.additionalProperties ?? {};
@@ -121,15 +138,28 @@ function object_errors(
 }
 
 function node_errors(value: unknown, node: Schema, path: string, stack: StackEntry[]): string[] {
+    assert(value !== undefined, 'the value is not JSON');
+    assert(!Array.isArray(node), 'the schema node is an array');
+    assert(path.startsWith('$'), 'the path does not start at the root');
+    assert(stack.length <= NODES_MAX, 'the stack holds more than the node limit');
+
     if (node.type === undefined) return [];
 
     const allowed = Array.isArray(node.type) ? node.type : [node.type];
-    const matched = allowed.some(function(name) { return type_matches(value, name); });
+
+    const matched = allowed.some(function(name) {
+        assert(name.length > 0, 'the type name is empty');
+
+        return type_matches(value, name);
+    });
 
     if (!matched) return [path + ': expected ' + allowed.join('|')];
 
     if (Array.isArray(value)) {
         value.forEach(function(item, index) {
+            assert(item !== undefined, 'the item is not JSON');
+            assert(index < value.length, 'the index passed the end of the array');
+
             stack.push([item, node.items ?? {}, path + '[' + index + ']']);
         });
 
@@ -143,6 +173,9 @@ function node_errors(value: unknown, node: Schema, path: string, stack: StackEnt
 }
 
 export function schema_errors(value: unknown, schema: Schema): string[] {
+    assert(value !== undefined, 'the value is not JSON');
+    assert(!Array.isArray(schema), 'the schema is an array');
+
     const errors: string[] = [];
     const stack: StackEntry[] = [[value, schema, '$']];
 
@@ -163,6 +196,9 @@ export function schema_errors(value: unknown, schema: Schema): string[] {
 }
 
 export function contract_errors(entry: ContractEntry, value: unknown): string[] {
+    assert(entry.variants?.length !== 0, 'the entry lists no variants');
+    assert(value !== undefined, 'the value is not JSON');
+
     const variants = entry.variants ?? [entry];
     let closest: string[] | null = null;
 
@@ -182,6 +218,8 @@ export function contract_errors(entry: ContractEntry, value: unknown): string[] 
 }
 
 function schema_children(node: Schema): Schema[] {
+    assert(!Array.isArray(node), 'the schema node is an array');
+
     const children: Schema[] = [];
 
     for (const property of Object.values(node.properties ?? {})) {
@@ -202,6 +240,9 @@ function schema_children(node: Schema): Schema[] {
 }
 
 function built_get(built: BuiltArbitraries, node: Schema): Arbitrary<unknown> {
+    assert(built.size > 0, 'no schema node is built yet');
+    assert(!Array.isArray(node), 'the schema node is an array');
+
     const arbitrary = built.get(node);
 
     if (arbitrary === undefined) {
@@ -212,6 +253,9 @@ function built_get(built: BuiltArbitraries, node: Schema): Arbitrary<unknown> {
 }
 
 function object_arbitrary(node: Schema, built: BuiltArbitraries): Arbitrary<unknown> {
+    assert(node.type !== undefined, 'the schema node has no type');
+    assert(!built.has(node), 'the schema node is already built');
+
     const properties = node.properties ?? {};
     const shape: Record<string, Arbitrary<unknown>> = {};
 
@@ -241,6 +285,10 @@ function object_arbitrary(node: Schema, built: BuiltArbitraries): Arbitrary<unkn
 }
 
 function type_arbitrary(type: string, node: Schema, built: BuiltArbitraries): Arbitrary<unknown> {
+    assert(type.length > 0, 'the type name is empty');
+    assert(node.type !== undefined, 'the schema node has no type');
+    assert(!built.has(node), 'the schema node is already built');
+
     switch (type) {
         case 'array':
             return fc.array(
@@ -265,15 +313,25 @@ function type_arbitrary(type: string, node: Schema, built: BuiltArbitraries): Ar
 }
 
 function node_arbitrary(node: Schema, built: BuiltArbitraries): Arbitrary<unknown> {
+    assert(!Array.isArray(node), 'the schema node is an array');
+    assert(!built.has(node), 'the schema node is already built');
+
     if (node.type === undefined) return VALUE_ARBITRARY;
 
     const types = Array.isArray(node.type) ? node.type : [node.type];
-    const options = types.map(function(type) { return type_arbitrary(type, node, built); });
+
+    const options = types.map(function(type) {
+        assert(type.length > 0, 'the type name is empty');
+
+        return type_arbitrary(type, node, built);
+    });
 
     return fc.oneof(...options);
 }
 
 export function schema_arbitrary(root: Schema): Arbitrary<unknown> {
+    assert(!Array.isArray(root), 'the schema is an array');
+
     const order: Schema[] = [];
     const stack: Schema[] = [root];
 
@@ -298,6 +356,8 @@ export function schema_arbitrary(root: Schema): Arbitrary<unknown> {
 }
 
 export function contract_arbitrary(entry: ContractEntry): Arbitrary<unknown> {
+    assert(entry.variants?.length !== 0, 'the entry lists no variants');
+
     const variants = entry.variants ?? [entry];
 
     return fc.oneof(...variants.map(schema_arbitrary));

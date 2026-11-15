@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from django.db import DatabaseError, connections, transaction
 from django.http import HttpRequest, HttpResponseBase, JsonResponse
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook, ServerTimingMetric
 from django_kaleidoscope.store import (
@@ -46,6 +47,8 @@ class QueryAction(StrEnum):
 
 
 def _explain_line(row: tuple) -> str:
+    assert_that(len(row) > 0, 'the row is empty')
+
     if len(row) == 1:
         return str(row[0])
 
@@ -53,6 +56,8 @@ def _explain_line(row: tuple) -> str:
 
 
 def _explain_refusal(query: dict) -> str | None:
+    assert_instance(query, dict, 'query')
+
     if query['many']:
         return 'an executemany statement cannot be explained'
 
@@ -73,6 +78,8 @@ def _explain_refusal(query: dict) -> str | None:
 
 
 def _explain_run(query: dict) -> dict:
+    assert_that(_explain_refusal(query) is None, 'the query cannot be explained')
+
     alias = query['alias']
     connection = connections[alias]
     options = EXPLAIN_VENDOR_OPTIONS.get(connection.vendor, _EXPLAIN_OPTIONS_NONE)
@@ -106,6 +113,8 @@ def _query_time_ms(queries: list[dict]) -> float:
 
 
 def _statement_kind(sql: str) -> str:
+    assert_instance(sql, str, 'sql')
+
     try:
         statements = sqlparse.parse(sql)
     except Exception:

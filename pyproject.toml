@@ -4,7 +4,7 @@ requires = ["setuptools>=77.0"]
 
 [project]
 name = "django-kaleidoscope"
-version = "0.0.13"
+version = "0.0.14"
 description = "A debug toolbar for Django."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -60,8 +60,11 @@ dev = [
     "pytest-django>=4.9",
     "pytest-playwright[base-url]>=0.7",
     "pytest-xdist>=3.6",
-    "ruff",
-    "ty",
+    "ruff==0.17.5",
+    "ty==0.0.104",
+]
+docs = [
+    "zensical==0.1.1",
 ]
 
 [tool.setuptools.packages.find]

@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import RequestPanel from '../../../src/components/panels/RequestPanel.vue';
 import { vue_reports } from '../../support/setup';
 
 function session_build(overrides: Record<string, unknown> = {}) {
+    assert(Object.keys(overrides).length <= 6, 'the overrides outnumber the session fields');
+
     return {
         accessed: true,
         backend: 'django.contrib.sessions.backends.db.SessionStore',
@@ -28,6 +30,8 @@ function user_build() {
 }
 
 function check_build(overrides: Record<string, unknown> = {}) {
+    assert(Object.keys(overrides).length <= 6, 'the overrides outnumber the check fields');
+
     return {
         count: 1,
         kind: 'permission',
@@ -40,6 +44,8 @@ function check_build(overrides: Record<string, unknown> = {}) {
 }
 
 function data_build(overrides: Record<string, unknown> = {}) {
+    assert(Object.keys(overrides).length <= 7, 'the overrides outnumber the data fields');
+
     return {
         headers: { Host: 'testserver' },
         method: 'GET',
@@ -53,22 +59,39 @@ function data_build(overrides: Record<string, unknown> = {}) {
 }
 
 function panel_mount(data: Record<string, unknown>): VueWrapper {
+    assert(Object.keys(data).length > 0, 'the panel data is empty');
+
     return mount(RequestPanel as Component, { props: { data: data } }) as VueWrapper;
 }
 
 function sections_of(wrapper: VueWrapper): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.findAllComponents({ name: 'CollapsibleSection' }).map(function(section) {
+        assert(section.exists(), 'the section is unmounted');
+
         return String(section.props('title'));
     });
 }
 
 function rows_of(wrapper: VueWrapper, selector: string): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+    assert(selector.length > 0, 'the selector is empty');
+
     return wrapper.findAll(selector).map(function(row) {
-        return row.findAll('td').map(function(cell) { return cell.text(); }).join('|');
+        assert(row.exists(), 'the row is missing');
+
+        return row.findAll('td').map(function(cell) {
+            assert(cell.exists(), 'the cell is missing');
+
+            return cell.text();
+        }).join('|');
     });
 }
 
 function reported_by(data: Record<string, unknown>): string {
+    assert(Object.keys(data).length > 0, 'the panel data is empty');
+
     let thrown = '';
 
     try {
@@ -125,6 +148,8 @@ describe('RequestPanel user, checks, and session', function() {
         [{ expiry_age: 120 }, 'Expiresin 2 min'],
         [{ expiry_age: 7_200 }, 'Expiresin 2 h'],
     ])('words the expiry of a session that ends %j', function(overrides, expected) {
+        assert(Object.keys(overrides).length > 0, 'the overrides are empty');
+
         const wrapper = panel_mount(data_build({ session: session_build(overrides) }));
 
         expect(wrapper.text()).toContain(expected);

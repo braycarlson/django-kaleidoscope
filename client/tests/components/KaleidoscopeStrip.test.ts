@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import KaleidoscopeStrip from '../../src/components/KaleidoscopeStrip.vue';
 import KaleidoscopeTab from '../../src/components/KaleidoscopeTab.vue';
@@ -100,7 +100,10 @@ describe('KaleidoscopeStrip gestures', function() {
         for (const [order, expected] of cases) {
             const props = { panel_order: order, panels: panels_built() };
             const wrapper = mount(KaleidoscopeStrip, { props });
+
             const rows = wrapper.findAll('[data-ks-row]').map(function(row) {
+                assert(row.exists(), 'the row is missing');
+
                 return row.attributes('data-ks-row');
             });
 

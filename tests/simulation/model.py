@@ -44,6 +44,8 @@ class ToolbarModel:
     track_page: bool = True
 
     def active(self, panel_id: str) -> bool:
+        assert panel_id in PANEL_IDS_DEFAULT
+
         if not self.panels_enabled[panel_id]:
             return False
 
@@ -53,6 +55,8 @@ class ToolbarModel:
         return not self.isolated()
 
     def cache_calls_push(self, calls: list[tuple[str, bool]] | None, *, is_ajax: bool) -> None:
+        assert isinstance(calls, list | None)
+
         if calls is None:
             self.cache_calls = None
 
@@ -70,6 +74,8 @@ class ToolbarModel:
         del self.cache_calls[:-self.cache_calls_max]
 
     def enabled_set(self, panel_id: str, *, enabled: bool) -> None:
+        assert panel_id in PANEL_IDS_DEFAULT
+
         if enabled:
             if panel_id in PANEL_IDS_ISOLATED:
                 for isolated in PANEL_IDS_ISOLATED:
@@ -81,6 +87,8 @@ class ToolbarModel:
         return any(self.panels_enabled[panel_id] for panel_id in PANEL_IDS_ISOLATED)
 
     def store_push(self, expectation: CapturedExpectation | None, *, is_ajax: bool) -> None:
+        assert isinstance(expectation, CapturedExpectation | None)
+
         if expectation is None:
             self.store_known = False
 

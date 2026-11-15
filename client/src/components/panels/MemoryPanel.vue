@@ -30,10 +30,10 @@ interface MemoryPanelData {
 type Category = 'builtin' | 'django' | 'project' | 'stdlib';
 
 const CATEGORY_STYLES: Record<Category, CategoryStyle> = {
-    'builtin': { text: 'text-blue-400', background: 'bg-blue-500', dot: 'bg-blue-400' },
-    'stdlib':  { text: 'text-cyan-400', background: 'bg-cyan-500', dot: 'bg-cyan-400' },
-    'django':  { text: 'text-green-400', background: 'bg-green-500', dot: 'bg-green-400' },
-    'project': { text: 'text-purple-400', background: 'bg-purple-500', dot: 'bg-purple-400' },
+    'builtin': { text: 'text-ks-sky', background: 'bg-ks-sky/20', dot: 'bg-ks-sky' },
+    'stdlib':  { text: 'text-ks-iris', background: 'bg-ks-iris/20', dot: 'bg-ks-iris' },
+    'django':  { text: 'text-ks-peony', background: 'bg-ks-peony/20', dot: 'bg-ks-peony' },
+    'project': { text: 'text-ks-accent', background: 'bg-ks-accent/20', dot: 'bg-ks-accent' },
 };
 
 const CATEGORY_KEYS = Object.keys(CATEGORY_STYLES);
@@ -124,9 +124,9 @@ function class_row(row: MemoryRow): string {
         throw new RangeError('a memory row count must be a finite number: ' + row.count);
     }
 
-    if (row.count > 0) return 'text-red-400';
-    if (row.count < 0) return 'text-green-400';
-    return 'opacity-30';
+    if (row.count > 0) return 'text-ks-warning';
+    if (row.count < 0) return 'text-ks-success';
+    return 'text-ks-muted';
 }
 
 function class_size(row: MemoryRow): string {
@@ -134,9 +134,9 @@ function class_size(row: MemoryRow): string {
         throw new RangeError('a memory row size must be a finite number: ' + row.size);
     }
 
-    if (row.size > 0) return 'text-red-400';
-    if (row.size < 0) return 'text-green-400';
-    return 'opacity-30';
+    if (row.size > 0) return 'text-ks-warning';
+    if (row.size < 0) return 'text-ks-success';
+    return 'text-ks-muted';
 }
 
 function is_category(value: string): value is Category {
@@ -156,7 +156,7 @@ function style_for(category: string): CategoryStyle {
 
 <template>
     <div>
-        <div v-if="data.error" class="py-10 text-center text-red-400 italic">{{ data.error }}</div>
+        <div v-if="data.error" class="py-10 text-center text-ks-danger italic">{{ data.error }}</div>
 
         <template v-else>
             <PanelHeader :stats="stats_header" />
@@ -173,42 +173,42 @@ function style_for(category: string): CategoryStyle {
 
                 <div class="mb-4 flex flex-col gap-5 pl-2">
                     <div class="flex items-center gap-3 sm:gap-5 flex-wrap">
-                        <span class="opacity-40 text-[12px]">Show</span>
+                        <span class="text-ks-muted text-[12px]">Show</span>
 
                         <div class="flex items-center gap-2 cursor-pointer" @click="show_allocated = !show_allocated">
-                            <div class="relative w-7 h-4 rounded-full transition-colors" :class="show_allocated ? 'bg-red-600' : 'bg-white/10'">
-                                <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform" :class="{ 'translate-x-3': show_allocated }" />
+                            <div class="relative w-7 h-4 rounded-full transition-colors" :class="show_allocated ? 'bg-ks-accent-fill' : 'bg-ks-toggle'">
+                                <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-ks-thumb transition-transform" :class="{ 'translate-x-3': show_allocated }" />
                             </div>
-                            <span class="text-[12px]" :class="show_allocated ? 'text-red-400' : 'opacity-40'">Allocated ({{ stats.allocated }})</span>
+                            <span class="text-[12px]" :class="show_allocated ? 'text-ks-warning' : 'opacity-40'">Allocated ({{ stats.allocated }})</span>
                         </div>
 
                         <div class="flex items-center gap-2 cursor-pointer" @click="show_freed = !show_freed">
-                            <div class="relative w-7 h-4 rounded-full transition-colors" :class="show_freed ? 'bg-green-600' : 'bg-white/10'">
-                                <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform" :class="{ 'translate-x-3': show_freed }" />
+                            <div class="relative w-7 h-4 rounded-full transition-colors" :class="show_freed ? 'bg-ks-accent-fill' : 'bg-ks-toggle'">
+                                <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-ks-thumb transition-transform" :class="{ 'translate-x-3': show_freed }" />
                             </div>
-                            <span class="text-[12px]" :class="show_freed ? 'text-green-400' : 'opacity-40'">Freed ({{ stats.freed }})</span>
+                            <span class="text-[12px]" :class="show_freed ? 'text-ks-success' : 'opacity-40'">Freed ({{ stats.freed }})</span>
                         </div>
 
                         <div class="flex items-center gap-2 cursor-pointer" @click="show_unchanged = !show_unchanged">
-                            <div class="relative w-7 h-4 rounded-full transition-colors" :class="show_unchanged ? 'bg-gray-500' : 'bg-white/10'">
-                                <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform" :class="{ 'translate-x-3': show_unchanged }" />
+                            <div class="relative w-7 h-4 rounded-full transition-colors" :class="show_unchanged ? 'bg-ks-accent-fill' : 'bg-ks-toggle'">
+                                <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-ks-thumb transition-transform" :class="{ 'translate-x-3': show_unchanged }" />
                             </div>
-                            <span class="text-[12px]" :class="show_unchanged ? 'text-gray-300' : 'opacity-40'">Unchanged ({{ stats.unchanged }})</span>
+                            <span class="text-[12px]" :class="show_unchanged ? 'text-ks-soft' : 'opacity-40'">Unchanged ({{ stats.unchanged }})</span>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="opacity-40 text-[12px]">Category</span>
+                        <span class="text-ks-muted text-[12px]">Category</span>
 
                         <button
                             v-for="category in CATEGORY_KEYS"
                             :key="category"
                             class="flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-[11px] transition-colors cursor-pointer"
                             :class="category_active === category
-                                ? style_for(category).background + ' text-white'
+                                ? style_for(category).background + ' ' + style_for(category).text
                                 : category_active === null
-                                    ? style_for(category).text + ' bg-white/5'
-                                    : 'opacity-30 bg-white/3'"
+                                    ? style_for(category).text + ' bg-ks-hover'
+                                    : 'opacity-40 bg-ks-hover'"
                             @click="category_toggle(category)"
                         >
                             <span class="w-1.5 h-1.5 rounded-full" :class="style_for(category).dot" />
@@ -228,17 +228,17 @@ function style_for(category: string): CategoryStyle {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(row, i) in diff_sorted" :key="i" class="hover:bg-white/2">
-                                <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4" :class="class_row(row)">{{ row.type }}</td>
-                                <td class="w-24 px-2 py-1.5 text-[13px] border-t border-white/4 hidden sm:table-cell" :class="style_for(row.category || 'project').text">{{ row.category || 'project' }}</td>
-                                <td class="w-20 sm:w-24 px-2 py-1.5 text-[13px] font-mono border-t border-white/4" :class="class_row(row)">{{ row.count > 0 ? '+' : '' }}{{ row.count }}</td>
-                                <td class="w-24 sm:w-28 px-2 py-1.5 text-[13px] font-mono border-t border-white/4" :class="class_size(row)">{{ row.size_display }}</td>
+                            <tr v-for="(row, i) in diff_sorted" :key="i" class="hover:bg-ks-hover">
+                                <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row">{{ row.type }}</td>
+                                <td class="w-24 px-2 py-1.5 text-[13px] border-t border-ks-row hidden sm:table-cell" :class="style_for(row.category || 'project').text">{{ row.category || 'project' }}</td>
+                                <td class="w-20 sm:w-24 px-2 py-1.5 text-[13px] font-mono border-t border-ks-row" :class="class_row(row)">{{ row.count > 0 ? '+' : '' }}{{ row.count }}</td>
+                                <td class="w-24 sm:w-28 px-2 py-1.5 text-[13px] font-mono border-t border-ks-row" :class="class_size(row)">{{ row.size_display }}</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
             </CollapsibleSection>
-            <div v-if="!diff_sorted.length && !(data.diff && data.diff.length)" class="py-10 text-center opacity-30 italic">No memory data captured yet. Enable the panel, then navigate to a page.</div>
+            <div v-if="!diff_sorted.length && !(data.diff && data.diff.length)" class="py-10 text-center text-ks-muted italic">No memory data captured yet. Enable the panel, then navigate to a page.</div>
         </template>
     </div>
 </template>

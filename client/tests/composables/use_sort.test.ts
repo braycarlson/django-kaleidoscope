@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { compare_sort_values, use_sort } from '../../src/composables/use_sort';
+
+function row_name(row: { name: string }): string {
+    assert(row.name.length > 0, 'the row has no name');
+
+    return row.name;
+}
+
+function row_time(row: { time: number }): number {
+    assert(row.time >= 0, 'the row time is negative');
+
+    return row.time;
+}
 
 describe('compare_sort_values', function() {
     it('compares numbers numerically', function() {
@@ -47,7 +59,7 @@ describe('use_sort', function() {
         const items = ref(rows);
         const { sorted } = use_sort(items, 'time', 'desc');
 
-        expect(sorted.value.map(function(row) { return row.time; })).toEqual([10, 3, 1]);
+        expect(sorted.value.map(row_time)).toEqual([10, 3, 1]);
     });
 
     it('flips the direction when the same column is toggled', function() {
@@ -57,7 +69,7 @@ describe('use_sort', function() {
         sort_toggle('time');
 
         expect(sort_direction.value).toBe('asc');
-        expect(sorted.value.map(function(row) { return row.time; })).toEqual([1, 3, 10]);
+        expect(sorted.value.map(row_time)).toEqual([1, 3, 10]);
     });
 
     it('starts a new column ascending', function() {
@@ -74,7 +86,7 @@ describe('use_sort', function() {
 
         expect(sort_column.value).toBe('name');
         expect(sort_direction.value).toBe('asc');
-        expect(sorted.value.map(function(row) { return row.name; })).toEqual(['a', 'b', 'c']);
+        expect(sorted.value.map(row_name)).toEqual(['a', 'b', 'c']);
     });
 
     it('leaves the list alone without a column and never mutates the source', function() {
@@ -86,7 +98,7 @@ describe('use_sort', function() {
         const keyed = use_sort(items, 'time', 'asc');
 
         expect(keyed.sorted.value).not.toBe(items.value);
-        expect(items.value.map(function(row) { return row.name; })).toEqual(['b', 'a', 'c']);
+        expect(items.value.map(row_name)).toEqual(['b', 'a', 'c']);
     });
 
     it('follows changes to the source list', function() {
@@ -126,4 +138,3 @@ describe('use_sort contracts', function() {
         expect(compare_function_value).toThrow('a sort value must be JSON: function');
     });
 });
-

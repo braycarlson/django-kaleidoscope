@@ -13,15 +13,13 @@ from urllib.parse import urlencode
 from asgiref.sync import sync_to_async
 from django.core.cache import cache
 from django.db import connection
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import HttpResponse, QueryDict, StreamingHttpResponse
 from django.template.loader import render_to_string
 
 from tests.testapp.models import Author
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-
-    from django.http import QueryDict
 
 
 CACHE_KEY_CHARACTERS = frozenset('abcdefghijklmnopqrstuvwxyz')
@@ -103,6 +101,8 @@ class WorkPlan:
 
     @classmethod
     def parse(cls, data: QueryDict) -> WorkPlan:
+        assert isinstance(data, QueryDict)
+
         encoded = data.get('cache', '')
         operations = tuple(_cache_operation_parse(part) for part in encoded.split(',') if part)
 
@@ -141,6 +141,8 @@ class WorkPlan:
 
 
 def _cache_operation_parse(encoded: str) -> CacheOperation:
+    assert len(encoded) > 0
+
     name, _, keys_encoded = encoded.partition(':')
     keys = tuple(key for key in keys_encoded.split('.') if key)
     operation = CacheOperation(name=name, keys=keys)
@@ -191,6 +193,10 @@ def _cache_key_validate(key: str) -> None:
 
 
 def _integer_parse(data: QueryDict, name: str, *, default: int) -> int:
+    assert isinstance(data, QueryDict)
+    assert name in WorkPlan.__dataclass_fields__
+    assert default >= 0
+
     raw = data.get(name, '')
 
     if not raw:
@@ -258,6 +264,8 @@ def _token_validate(token: str) -> None:
 
 
 def cache_operation_run(operation: CacheOperation) -> None:
+    assert isinstance(operation, CacheOperation)
+
     key = operation.keys[0] if operation.keys else ''
 
     match operation.name:
@@ -287,6 +295,10 @@ def cache_operation_run(operation: CacheOperation) -> None:
 
 
 def document_build(plan: WorkPlan, fragments: str, body_length: int) -> str:
+    assert isinstance(plan, WorkPlan)
+    assert isinstance(fragments, str)
+    assert body_length >= 0
+
     body_open = '<BODY>' if plan.kind == 'html_upper' else '<body>'
     body_close = '</body>'
 
@@ -310,6 +322,8 @@ def document_build(plan: WorkPlan, fragments: str, body_length: int) -> str:
 
 
 def fragments_render(plan: WorkPlan) -> str:
+    assert isinstance(plan, WorkPlan)
+
     rendered = [
         render_to_string('testapp/fragment.html', {'index': index, 'token': plan.token})
         for index in range(plan.templates)
@@ -319,11 +333,15 @@ def fragments_render(plan: WorkPlan) -> str:
 
 
 def queries_run(plan: WorkPlan) -> None:
+    assert isinstance(plan, WorkPlan)
+
     for index in range(plan.queries):
         query_run(plan, index)
 
 
 def query_late_run(plan: WorkPlan) -> bool:
+    assert isinstance(plan, WorkPlan)
+
     captured_elsewhere = bool(connection.execute_wrappers)
 
     query_run(plan, 0)
@@ -332,6 +350,8 @@ def query_late_run(plan: WorkPlan) -> bool:
 
 
 async def query_lingering(plan: WorkPlan) -> bool:
+    assert isinstance(plan, WorkPlan)
+
     for _ in range(plan.linger):
         await asyncio.sleep(0)
 
@@ -339,10 +359,17 @@ async def query_lingering(plan: WorkPlan) -> bool:
 
 
 def query_run(plan: WorkPlan, index: int) -> None:
+    assert isinstance(plan, WorkPlan)
+    assert index >= 0
+
     Author.objects.filter(pk=index % plan.distinct + 1).first()
 
 
 def response_build(plan: WorkPlan, fragments: str, body_length: int) -> HttpResponse:
+    assert isinstance(plan, WorkPlan)
+    assert isinstance(fragments, str)
+    assert body_length >= 0
+
     content_type = response_content_type(plan)
     content = response_content(plan, fragments, body_length)
 
@@ -362,6 +389,10 @@ def response_build(plan: WorkPlan, fragments: str, body_length: int) -> HttpResp
 
 
 def response_content(plan: WorkPlan, fragments: str, body_length: int) -> bytes:
+    assert isinstance(plan, WorkPlan)
+    assert isinstance(fragments, str)
+    assert body_length >= 0
+
     document = document_build(plan, fragments, body_length)
 
     if plan.kind == 'binary':
@@ -393,6 +424,8 @@ def response_content(plan: WorkPlan, fragments: str, body_length: int) -> bytes:
 
 
 def response_content_type(plan: WorkPlan) -> str:
+    assert isinstance(plan, WorkPlan)
+
     content_types = {
         'binary': 'application/octet-stream',
         'json': 'application/json',
@@ -406,6 +439,8 @@ def response_content_type(plan: WorkPlan) -> str:
 
 
 def spin_for_profile(milliseconds: int) -> int:
+    assert milliseconds > 0
+
     deadline_ns = time.perf_counter_ns() + milliseconds * 1_000_000
 
     for turn in range(SPIN_TURNS_MAX):
@@ -416,6 +451,8 @@ def spin_for_profile(milliseconds: int) -> int:
 
 
 def _stream_chunks(content: bytes) -> Iterator[bytes]:
+    assert isinstance(content, bytes)
+
     size = -(-len(content) // STREAM_CHUNK_COUNT) or 1
 
     for start in range(0, len(content), size):

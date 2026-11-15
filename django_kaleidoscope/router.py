@@ -5,7 +5,6 @@ import stat
 
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING
 
 from django.http import (
     HttpRequest,
@@ -18,10 +17,9 @@ from django.http import (
 from django.utils.cache import get_conditional_response
 from django.utils.http import http_date
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
+from django_kaleidoscope.panel import Panel
 from django_kaleidoscope.registry import PanelRegistry
-
-if TYPE_CHECKING:
-    from django_kaleidoscope.panel import Panel
 
 
 KALEIDOSCOPE_URL_PREFIX = '/__kaleidoscope__/'
@@ -36,6 +34,9 @@ logger = logging.getLogger(__name__)
 
 
 def _panel_action(panel: Panel, action: str, request: HttpRequest) -> HttpResponse:
+    assert_instance(panel, Panel, 'panel')
+    assert_instance(action, str, 'action')
+
     try:
         response = panel.handle_action(action, request)
     except Exception:
@@ -62,6 +63,8 @@ def _panel_action(panel: Panel, action: str, request: HttpRequest) -> HttpRespon
 
 
 def _panel_data(panel: Panel) -> HttpResponse:
+    assert_instance(panel, Panel, 'panel')
+
     try:
         data = panel.get_data()
         response = JsonResponse(data, json_dumps_params=_JSON_STRICT)
@@ -74,6 +77,8 @@ def _panel_data(panel: Panel) -> HttpResponse:
 
 
 def _panel_listed(panel: Panel) -> dict:
+    assert_instance(panel, Panel, 'panel')
+
     try:
         summary = panel.get_summary()
     except Exception:
@@ -99,6 +104,8 @@ def _panel_listed(panel: Panel) -> dict:
 
 
 def _static_serve(request: HttpRequest, filename: str) -> HttpResponse:
+    assert_instance(filename, str, 'filename')
+
     if '..' in filename:
         return HttpResponseNotFound()
 
@@ -148,6 +155,8 @@ class Router:
         self._registry = registry
 
     def _panel_dispatch(self, path: str, request: HttpRequest) -> HttpResponse:
+        assert_that(path.startswith('panels/'), 'the path lies outside the panels')
+
         parts = path.strip('/').split('/', URL_PARTS_MAX)
 
         if len(parts) < 3:
@@ -178,6 +187,8 @@ class Router:
         return HttpResponseNotFound()
 
     def _panel_enabled(self, panel: Panel, *, enabled: bool) -> HttpResponse:
+        assert_instance(panel, Panel, 'panel')
+
         self._registry.enabled_set(panel, enabled=enabled)
 
         return JsonResponse({'enabled': enabled})
@@ -196,8 +207,8 @@ class Router:
             message = f'is_shown must be a bool: {is_shown!r}'
             raise TypeError(message)
 
-        if not request.path.startswith(KALEIDOSCOPE_URL_PREFIX):
-            message = f'the router only serves {KALEIDOSCOPE_URL_PREFIX}, not {request.path!r}'
+        if not request.path_info.startswith(KALEIDOSCOPE_URL_PREFIX):
+            message = f'the router only serves {KALEIDOSCOPE_URL_PREFIX}, not {request.path_info!r}'
             raise ValueError(message)
 
         if not is_shown:
@@ -207,9 +218,9 @@ class Router:
             return HttpResponseForbidden()
 
         if hasattr(request, 'session'):
-            request.session.modified = False  # ty:ignore[unresolved-attribute]
+            request.session.modified = False  # ty:ignore[missing-attribute]
 
-        path = request.path[len(KALEIDOSCOPE_URL_PREFIX):]
+        path = request.path_info[len(KALEIDOSCOPE_URL_PREFIX):]
 
         if path == 'panels/':
             return self._panels_list()

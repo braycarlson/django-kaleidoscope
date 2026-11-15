@@ -9,6 +9,7 @@ import django
 from importlib.metadata import distributions
 from typing import TYPE_CHECKING
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
 from django_kaleidoscope.panel import Panel
 
 if TYPE_CHECKING:
@@ -23,6 +24,8 @@ logger = logging.getLogger(__name__)
 
 
 def _description_of(metadata: PackageMetadata) -> str:
+    assert_that(metadata is not None, 'the metadata is missing')
+
     summary = _metadata_text(metadata, 'Summary')
 
     if summary not in _SUMMARY_MISSING:
@@ -43,7 +46,7 @@ def _description_of(metadata: PackageMetadata) -> str:
 
 def _metadata_of(distribution: object) -> PackageMetadata | None:
     try:
-        metadata = distribution.metadata  # ty:ignore[unresolved-attribute]
+        metadata = distribution.metadata  # ty:ignore[missing-attribute]
     except Exception:
         logger.exception('Kaleidoscope could not read the metadata of %r', distribution)
         metadata = None
@@ -52,6 +55,8 @@ def _metadata_of(distribution: object) -> PackageMetadata | None:
 
 
 def _metadata_text(metadata: PackageMetadata, key: str) -> str:
+    assert_that(metadata is not None, 'the metadata is missing')
+
     if not isinstance(key, str):
         message = f'a metadata key must be text: {key!r}'
         raise TypeError(message)
@@ -68,6 +73,8 @@ def _metadata_text(metadata: PackageMetadata, key: str) -> str:
 
 
 def _name_lowered(entry: tuple[str, PackageMetadata]) -> str:
+    assert_instance(entry, tuple, 'entry')
+
     return entry[0].lower()
 
 

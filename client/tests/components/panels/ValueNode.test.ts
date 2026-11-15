@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { fetch_fake_create, settled, type FetchFake } from '../../support/fetch';
@@ -28,12 +28,15 @@ const CHILDREN = Object.freeze([CHILD_AUTHOR, CHILD_TITLE]);
 const PATH_ROOT = Object.freeze([{ kind: 'key', name: 'book' }]);
 
 async function node_mount(props: Record<string, unknown>): Promise<Loaded> {
+    assert(Object.keys(props).length > 0, 'the props are empty');
+
     const fake = fetch_fake_create();
 
     vi.stubGlobal('fetch', fake.fetch);
     vi.resetModules();
 
     const module = await import('../../../src/components/panels/ValueNode.vue');
+
     const wrapper = mount(module.default as Component, {
         props: { path: [...PATH_ROOT], template_index: 0, ...props },
     }) as VueWrapper;
@@ -44,6 +47,8 @@ async function node_mount(props: Record<string, unknown>): Promise<Loaded> {
 }
 
 async function node_reported(props: Record<string, unknown>): Promise<string> {
+    assert(Object.keys(props).length > 0, 'the props are empty');
+
     let thrown = '';
 
     try {
@@ -56,10 +61,14 @@ async function node_reported(props: Record<string, unknown>): Promise<string> {
 }
 
 function child_with(step: unknown) {
+    assert(step !== undefined, 'the step is missing');
+
     return { has_children: false, label: 'a', preview: 'b', step: step };
 }
 
 function path_of(url: string): unknown {
+    assert(url.length > 0, 'the url is empty');
+
     return JSON.parse(new URL(url, 'http://localhost').searchParams.get('path') ?? 'null');
 }
 
@@ -77,6 +86,9 @@ describe('ValueNode leaves', function() {
         [{ class_name: 'Broken', type: 'error' }, '<Broken error>'],
         [{ type: 'unheard-of' }, ''],
     ])('shows %j as %s and never expands', async function(initial, expected) {
+        assert(Object.keys(initial).length > 0, 'the initial value is empty');
+        assert(expected === expected.trim(), 'the expected text carries outer whitespace');
+
         const props = { initial: initial, label: 'value', separator: ':' };
         const { fake, wrapper } = await node_mount(props);
 
@@ -122,6 +134,8 @@ describe('ValueNode containers', function() {
         const { fake, wrapper } = await node_mount(props);
 
         const author = wrapper.findAll('div.flex').find(function(row) {
+            assert(row.exists(), 'the row is missing');
+
             return row.text().startsWith('author');
         });
 
@@ -150,6 +164,8 @@ describe('ValueNode container headers', function() {
         [{ size: 2, type: 'tuple' }, 'tuple[2]'],
         [{ size: 3, type: 'set' }, 'set[3]'],
     ])('names an expanded %j as %s', async function(initial, expected) {
+        assert(Object.keys(initial).length > 0, 'the initial value is empty');
+
         const props = { auto_expand: true, initial: { items: [], ...initial } };
         const { wrapper } = await node_mount(props);
 
@@ -233,6 +249,8 @@ describe('ContextValueContainer', function() {
 
 describe('PrismCode', function() {
     async function code_mount(props: Record<string, unknown>): Promise<VueWrapper> {
+        assert('code' in props, 'the props carry no code');
+
         vi.resetModules();
 
         const module = await import('../../../src/components/panels/PrismCode.vue');
@@ -279,6 +297,8 @@ describe('ValueNode separators and gaps', function() {
         ['enum', '='],
         ['list', ':'],
     ])('separates the children of a %s with %s', async function(type, separator) {
+        assert(type.length > 0, 'the container type is empty');
+
         const child = {
             has_children: false,
             label: 'field',
@@ -302,6 +322,8 @@ describe('ValueNode separators and gaps', function() {
         [{ type: 'repr' }, ''],
         [{ type: 'error' }, '< error>'],
     ])('fills the gaps of a sparse %j with %s', async function(initial, expected) {
+        assert(Object.keys(initial).length > 0, 'the initial value is empty');
+
         const { wrapper } = await node_mount({ auto_expand: true, initial: initial });
 
         expect(wrapper.text()).toBe(expected);
@@ -341,6 +363,8 @@ describe('ValueNode checks', function() {
             'TypeError: a path step kind must be text: undefined',
         ],
     ])('refuses %j', async function(props, message) {
+        assert(Object.keys(props).length > 0, 'the props are empty');
+
         const reported = await node_reported(props);
 
         expect(reported).toContain(message);

@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import CopyButton from '../../src/components/CopyButton.vue';
 import { COPY_FEEDBACK_MS } from '../../src/constants';
 import { vue_reports } from '../support/setup';
 
 function clipboard_set(clipboard: unknown) {
+    assert(clipboard !== null, 'the clipboard is null');
+
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
 }
 
@@ -29,6 +31,8 @@ describe('CopyButton', function() {
         const written: string[] = [];
 
         function write_text(text: string): Promise<void> {
+            assert(text.length > 0, 'the copied text is empty');
+
             written.push(text);
 
             return Promise.resolve();

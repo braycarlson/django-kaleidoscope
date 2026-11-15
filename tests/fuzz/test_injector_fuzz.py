@@ -15,7 +15,7 @@ from django_kaleidoscope.injector import ResponseInjector, server_timing_entry
 
 from tests.fuzz.settings import fuzz_settings
 from tests.fuzz.strategies import CHARSETS, CONTENT_TYPES, FLOATS_ANY, HTML_DOCUMENTS, TEXTS_ANY
-from tests.toolbar import shell_text
+from tests.toolbar import PANEL_IDS_DEFAULT, shell_text
 
 
 pytestmark = pytest.mark.fuzz
@@ -31,10 +31,15 @@ STATUSES = (200, 201, 204, 206, 302, 404, 500)
 
 
 def _declared_charset(charset: str) -> str:
+    assert isinstance(charset, str)
+
     return charset or 'utf-8'
 
 
 def _decoded(content: bytes, charset: str) -> str | None:
+    assert isinstance(content, bytes)
+    assert isinstance(charset, str)
+
     try:
         return content.decode(_declared_charset(charset))
     except (LookupError, UnicodeError):
@@ -78,6 +83,12 @@ def test_injector_only_ever_inserts_the_shell_before_the_last_closing_body(
     is_ajax: bool,
     encoded: bool,
 ) -> None:
+    assert isinstance(document, str)
+    assert content_type in CONTENT_TYPES
+    assert isinstance(charset, str)
+    assert encode_as in ('iso-8859-1', 'utf-16', 'utf-8')
+    assert status in STATUSES
+
     content = document.encode(encode_as, errors='replace')
     declared = f'{content_type}; charset={charset}' if charset else content_type
     response = HttpResponse(content, content_type=declared, status=status)
@@ -87,7 +98,7 @@ def test_injector_only_ever_inserts_the_shell_before_the_last_closing_body(
 
     request = RequestFactory().get('/')
     context = KaleidoscopeContext(is_ajax=is_ajax)
-    processed = ResponseInjector().process(request, response, context)
+    processed = ResponseInjector(PANEL_IDS_DEFAULT).process(request, response, context)
     after = processed.content
 
     if after == content:
@@ -122,6 +133,10 @@ def test_server_timing_entry_is_always_a_valid_header_value(
     duration: float,
     description: str,
 ) -> None:
+    assert isinstance(name, str)
+    assert isinstance(duration, float)
+    assert isinstance(description, str)
+
     entry = server_timing_entry(name, duration, description)
 
     if entry is None:

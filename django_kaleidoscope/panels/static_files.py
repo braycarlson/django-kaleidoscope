@@ -8,8 +8,10 @@ from typing import TYPE_CHECKING
 from django.apps import apps
 from django.conf import settings
 from django.contrib.staticfiles.finders import get_finder
+from django.core.files.storage import Storage
 from django.http import HttpResponse, HttpResponseBase
 
+from django_kaleidoscope.assertion import assert_instance
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.injector import is_html_response
 from django_kaleidoscope.panel import Panel, ResponseHook
@@ -47,6 +49,8 @@ def _ignore_patterns() -> list[str]:
 
 
 def _path_of(entry: dict) -> str:
+    assert_instance(entry, dict, 'entry')
+
     return entry['path']
 
 
@@ -126,7 +130,9 @@ def _static_paths_used(content: str, static_url: str) -> list[str]:
     return sorted(used)
 
 
-def _storage_location(storage: object) -> str:
+def _storage_location(storage: Storage) -> str:
+    assert_instance(storage, Storage, 'storage')
+
     location = getattr(storage, 'location', '') or getattr(storage, 'base_location', '')
 
     return str(location or '')

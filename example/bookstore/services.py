@@ -186,6 +186,10 @@ def review_rows_unoptimized() -> list[Review]:
 
 
 def search_results_python_side(term: str) -> list[dict]:
+    if not isinstance(term, str):
+        message = f'term must be a str, not {type(term).__name__}'
+        raise TypeError(message)
+
     books = list(Book.objects.filter(title__icontains=term))
 
     books.extend(Book.objects.filter(summary__icontains=term))

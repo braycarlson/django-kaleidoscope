@@ -34,6 +34,10 @@ def _simulated(
     checked: bool = True,
     step_count: int = STEP_COUNT,
 ) -> Run:
+    assert isinstance(simulation, ToolbarSimulation)
+    assert seed >= 0
+    assert step_count > 0
+
     invariants = simulation.invariants() if checked else ()
 
     with simulation.installed():
@@ -48,18 +52,24 @@ def _simulated(
 
 
 def test_simulation_holds_every_invariant(simulation_seed: int) -> None:
+    assert simulation_seed >= 0
+
     simulation = ToolbarSimulation()
 
     _simulated(simulation, seed=simulation_seed)
 
 
 def test_simulation_holds_every_invariant_under_asgi(simulation_seed: int) -> None:
+    assert simulation_seed >= 0
+
     simulation = ToolbarSimulation(asgi=True)
 
     _simulated(simulation, seed=simulation_seed)
 
 
 def test_simulation_holds_every_invariant_swarmed(simulation_seed: int) -> None:
+    assert simulation_seed >= 0
+
     rng = random.Random(simulation_seed)
     simulation, actions = ToolbarSimulation.swarm(rng)
 
@@ -67,12 +77,16 @@ def test_simulation_holds_every_invariant_swarmed(simulation_seed: int) -> None:
 
 
 def test_simulation_holds_every_invariant_under_faults(simulation_seed: int) -> None:
+    assert simulation_seed >= 0
+
     simulation = ToolbarSimulation(faults=FAULTS)
 
     _simulated(simulation, seed=simulation_seed)
 
 
 def test_simulation_holds_every_invariant_under_faults_and_asgi(simulation_seed: int) -> None:
+    assert simulation_seed >= 0
+
     simulation = ToolbarSimulation(asgi=True, faults=FAULTS)
 
     _simulated(simulation, seed=simulation_seed)

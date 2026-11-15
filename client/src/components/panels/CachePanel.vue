@@ -53,10 +53,10 @@ function class_method(method: string): string {
         throw new TypeError('a cache method must be text: ' + String(method));
     }
 
-    if (method === 'GET' || method === 'GET_MANY' || method === 'GET_OR_SET' || method === 'HAS_KEY') return 'text-blue-400';
-    if (method === 'SET' || method === 'SET_MANY' || method === 'ADD') return 'text-green-400';
-    if (method === 'DELETE' || method === 'DELETE_MANY' || method === 'CLEAR') return 'text-red-400';
-    if (method === 'INCR') return 'text-yellow-400';
+    if (method === 'GET' || method === 'GET_MANY' || method === 'GET_OR_SET' || method === 'HAS_KEY') return 'text-ks-sky';
+    if (method === 'SET' || method === 'SET_MANY' || method === 'ADD') return 'text-ks-iris';
+    if (method === 'DELETE' || method === 'DELETE_MANY' || method === 'CLEAR') return 'text-ks-danger';
+    if (method === 'INCR') return 'text-ks-peony';
     return '';
 }
 
@@ -64,7 +64,7 @@ const columns: TableColumn<CacheCall>[] = [
     {
         accessorKey: 'alias',
         header: 'Backend',
-        meta: { headerClass: 'w-24!', cellClass: 'w-24 opacity-50' },
+        meta: { headerClass: 'w-24!', cellClass: 'w-24 text-ks-muted' },
     },
     {
         accessorKey: 'method',
@@ -85,7 +85,7 @@ const columns: TableColumn<CacheCall>[] = [
                 throw new RangeError('a cache call duration must be a finite number: ' + value);
             }
 
-            const class_name = value >= 10 ? 'text-orange-500 font-semibold' : value >= 5 ? 'text-yellow-500' : '';
+            const class_name = value >= 10 ? 'text-ks-warning font-semibold' : value >= 5 ? 'text-ks-caution' : '';
 
             return h('span', { class: class_name }, value.toFixed(2) + ' ms');
         },
@@ -98,7 +98,7 @@ const columns: TableColumn<CacheCall>[] = [
             const row = info.row.original;
 
             if (row.method === 'SET' || row.method === 'SET_MANY' || row.method === 'DELETE' || row.method === 'DELETE_MANY' || row.method === 'CLEAR' || row.method === 'INCR' || row.method === 'ADD') {
-                return h('span', { class: 'opacity-30' }, '-');
+                return h('span', { class: 'text-ks-faint' }, '-');
             }
 
             const hit = info.getValue() as boolean;
@@ -107,7 +107,7 @@ const columns: TableColumn<CacheCall>[] = [
                 throw new TypeError('a cache hit must be a bool: ' + String(hit));
             }
 
-            return h('span', { class: hit ? 'text-green-500' : 'text-red-500' }, hit ? 'Hit' : 'Miss');
+            return h('span', { class: hit ? 'text-ks-success' : 'text-ks-danger' }, hit ? 'Hit' : 'Miss');
         },
     },
     {
@@ -163,6 +163,6 @@ const columns: TableColumn<CacheCall>[] = [
                 </template>
             </DataTable>
         </CollapsibleSection>
-        <div v-else class="py-10 text-center opacity-30 italic">No cache calls recorded</div>
+        <div v-else class="py-10 text-center text-ks-muted italic">No cache calls recorded</div>
     </div>
 </template>

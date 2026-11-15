@@ -19,6 +19,10 @@ STEP_COUNT_DEFAULT = 300
 
 
 def _environment_integer(name: str, *, default: int, value_max: int) -> int:
+    assert name.startswith('SIMULATION_')
+    assert default >= 0
+    assert default <= value_max
+
     raw = os.environ.get(name, '').strip()
 
     if not raw:
@@ -42,6 +46,8 @@ def _environment_integer(name: str, *, default: int, value_max: int) -> int:
 
 
 def _seed_parse(raw: str) -> int:
+    assert isinstance(raw, str)
+
     text = raw.strip()
 
     if not text.isascii():
@@ -62,12 +68,16 @@ def _seed_parse(raw: str) -> int:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    assert isinstance(items, list)
+
     for item in items:
         if SEED_FIXTURE_NAME in getattr(item, 'fixturenames', ()):
             item.add_marker(pytest.mark.simulation)
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    assert isinstance(metafunc, pytest.Metafunc)
+
     if SEED_FIXTURE_NAME not in metafunc.fixturenames:
         return
 

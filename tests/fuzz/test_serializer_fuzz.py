@@ -17,7 +17,12 @@ from django_kaleidoscope.serializer import (
 )
 
 from tests.fuzz.settings import fuzz_settings
-from tests.fuzz.strategies import TEXTS_HOSTILE, VALUES_NESTED, json_strict_load
+from tests.fuzz.strategies import (
+    TEXTS_HOSTILE,
+    VALUES_NESTED,
+    VALUES_NESTED_TYPES,
+    json_strict_load,
+)
 
 
 pytestmark = pytest.mark.fuzz
@@ -40,6 +45,8 @@ STEPS = st.lists(
 
 class _Hostile:
     def __init__(self, payload: object) -> None:
+        assert isinstance(payload, VALUES_NESTED_TYPES)
+
         self.payload = payload
 
     def __bool__(self) -> bool:
@@ -56,11 +63,14 @@ class _Hostile:
 
 
 VALUES = st.one_of(VALUES_NESTED, VALUES_NESTED.map(_Hostile))
+VALUES_TYPES = (*VALUES_NESTED_TYPES, _Hostile)
 
 
 @fuzz_settings
 @given(value=VALUES)
 def test_serialize_never_raises_and_answers_strict_json(value: object) -> None:
+    assert isinstance(value, VALUES_TYPES)
+
     serialized = serialize(value)
     text = json.dumps(serialized, allow_nan=False)
 
@@ -71,6 +81,8 @@ def test_serialize_never_raises_and_answers_strict_json(value: object) -> None:
 @fuzz_settings
 @given(value=VALUES)
 def test_preview_never_raises_and_stays_bounded(value: object) -> None:
+    assert isinstance(value, VALUES_TYPES)
+
     text = preview(value)
 
     assert isinstance(text, str)
@@ -81,5 +93,8 @@ def test_preview_never_raises_and_stays_bounded(value: object) -> None:
 @fuzz_settings
 @given(root=VALUES_NESTED, steps=STEPS)
 def test_resolve_path_raises_only_lookup_errors(root: object, steps: list) -> None:
+    assert isinstance(root, VALUES_NESTED_TYPES)
+    assert isinstance(steps, list)
+
     with contextlib.suppress(AttributeError, IndexError, KeyError, TypeError, ValueError):
         resolve_path(root, steps)

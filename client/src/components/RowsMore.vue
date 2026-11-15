@@ -29,11 +29,11 @@ const label = computed(function(): string {
 
 <template>
     <tr>
-        <td :colspan="colspan" class="px-2 py-2 border-t border-white/4 text-center">
+        <td :colspan="colspan" class="px-2 py-2 border-t border-ks-row text-center">
             <button
                 type="button"
                 data-ks="rows-more"
-                class="text-[12px] text-purple-400 hover:text-purple-300"
+                class="text-[12px] text-ks-accent hover:underline"
                 @click.stop="emit('more')"
             >
                 {{ label }}

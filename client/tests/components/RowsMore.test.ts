@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import RowsMore from '../../src/components/RowsMore.vue';
 import { vue_reports } from '../support/setup';
 
 function props_of(columns: number, hidden: number) {
+    assert(Number.isFinite(columns), 'the column count is not finite');
+    assert(Number.isFinite(hidden), 'the hidden count is not finite');
+
     return { columns: columns, hidden_count: hidden };
 }
 
@@ -26,6 +29,9 @@ describe('RowsMore', function() {
         [2, 0, RangeError, 'hidden_count must be at least 1: 0'],
         [2, 2.5, TypeError, 'hidden_count must be an integer: 2.5'],
     ])('refuses %s columns with %s hidden rows', function(columns, hidden, error, message) {
+        assert(Number.isFinite(columns), 'the column count is not finite');
+        assert(Number.isFinite(hidden), 'the hidden count is not finite');
+
         const props = props_of(columns, hidden);
 
         expect(function() { mount(RowsMore, { props: props }); }).toThrow(error);

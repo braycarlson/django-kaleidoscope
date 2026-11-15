@@ -15,6 +15,7 @@ import django_kaleidoscope.panels.versions
 
 from django_kaleidoscope import (
     apps,
+    assertion,
     checks,
     context,
     injector,
@@ -35,6 +36,7 @@ __all__ = ('KaleidoscopeMiddleware',)
 
 MODULES = (
     apps,
+    assertion,
     checks,
     context,
     injector,

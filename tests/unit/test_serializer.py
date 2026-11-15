@@ -277,6 +277,8 @@ def test_resolve_path_walks_keys_attributes_and_items() -> None:
     ],
 )
 def test_resolve_path_raises_for_a_path_that_does_not_exist(steps: list) -> None:
+    assert isinstance(steps, list)
+
     root = {'plain': Plain(), 'items': [1]}
 
     with pytest.raises((AttributeError, IndexError, KeyError, TypeError, ValueError)):
@@ -285,6 +287,8 @@ def test_resolve_path_raises_for_a_path_that_does_not_exist(steps: list) -> None
 
 @pytest.mark.parametrize('name', ['_hidden', '__class__', '__dict__', '__init__'])
 def test_resolve_path_refuses_private_attributes(name: str) -> None:
+    assert name.startswith('_')
+
     steps = [{'kind': 'key', 'name': 'plain'}, {'kind': 'attr', 'name': name}]
 
     with pytest.raises(ValueError, match='not inspectable'):
@@ -292,6 +296,8 @@ def test_resolve_path_refuses_private_attributes(name: str) -> None:
 
 
 def _lazy_build(calls: list[int]) -> SimpleLazyObject:
+    assert calls == []
+
     def evaluated() -> dict:
         calls.append(1)
 
@@ -394,6 +400,8 @@ def test_serialize_survives_a_model_whose_fields_cannot_be_listed() -> None:
 def test_serialize_skips_model_fields_it_cannot_name_or_read(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     author = Author(name='alice')
     unnamed = SimpleNamespace(attname=None, name=None)
     unreadable = SimpleNamespace(attname='missing_column', name='missing_column')
@@ -445,6 +453,8 @@ def test_resolve_path_walks_into_a_set_by_its_iteration_order() -> None:
     ],
 )
 def test_resolve_path_refuses_a_negative_index_and_a_key_into_a_list(steps: list) -> None:
+    assert isinstance(steps, list)
+
     with pytest.raises((IndexError, KeyError)):
         resolve_path({'items': [1, 2]}, steps)
 
@@ -463,6 +473,8 @@ def test_serialize_describes_sets_tuples_and_values_without_attributes(
     value: object,
     expected: dict,
 ) -> None:
+    assert not hasattr(value, '__dict__')
+
     serialized = serialize(value)
 
     assert {key: serialized[key] for key in expected} == expected
@@ -478,6 +490,9 @@ def test_serialize_describes_sets_tuples_and_values_without_attributes(
     ],
 )
 def test_a_step_refuses_a_field_of_the_wrong_kind(arguments: dict, pattern: str) -> None:
+    assert isinstance(arguments, dict)
+    assert len(pattern) > 0
+
     with pytest.raises(TypeError, match=pattern):
         Step(**arguments)
 
@@ -526,6 +541,10 @@ def test_serializer_helpers_refuse_arguments_of_the_wrong_kind(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert isinstance(arguments, tuple)
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         function(*arguments)
 
@@ -550,6 +569,9 @@ def test_serialize_fails_loudly_when_a_branch_answers_without_a_value_kind(
     monkeypatch: pytest.MonkeyPatch,
     answer: dict,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(answer, dict)
+
     monkeypatch.setattr(serializer, '_serialize', lambda _value: answer)
 
     with pytest.raises(TypeError, match='must carry a ValueKind type'):

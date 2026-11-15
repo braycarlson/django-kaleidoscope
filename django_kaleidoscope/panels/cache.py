@@ -9,10 +9,12 @@ import weakref
 
 from contextvars import ContextVar
 from enum import StrEnum
+from types import MethodType
 from typing import TYPE_CHECKING, NamedTuple
 
 from django.core.cache import caches
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 
@@ -64,6 +66,79 @@ _READ_METHODS = frozenset({
 _READ_METHOD_NAMES = frozenset(method.upper() for method in _READ_METHODS)
 
 
+async def _acall_tracked(
+    original: Callable,
+    *,
+    alias: str,
+    args: tuple,
+    calls: list,
+    kwargs: dict,
+    method: CacheMethod,
+) -> Any:
+    assert_that(callable(original), 'the original is not callable')
+    assert_that(len(alias) > 0, 'the alias is empty')
+    assert_instance(args, tuple, 'args')
+    assert_instance(calls, list, 'calls')
+    assert_instance(kwargs, dict, 'kwargs')
+    assert_instance(method, CacheMethod, 'method')
+
+    nested: list[CacheMethod] = []
+    token = _active.set(nested)
+    started_ns = time.perf_counter_ns()
+    hit = False
+
+    try:
+        if method is CacheMethod.GET:
+            result, hit = await _aget_tracked(original, args, kwargs)
+        else:
+            result = await original(*args, **kwargs)
+
+            hit = _hit_resolve_guarded(
+                method,
+                args=args,
+                kwargs=kwargs,
+                nested=nested,
+                result=result,
+            )
+    finally:
+        _active.reset(token)
+
+        _call_record(
+            calls,
+            alias=alias,
+            args=args,
+            duration_ns=time.perf_counter_ns() - started_ns,
+            hit=hit,
+            kwargs=kwargs,
+            method=method,
+        )
+
+    return result
+
+
+async def _aget_tracked(original: Callable, args: tuple, kwargs: dict) -> tuple[object, bool]:
+    assert_instance(args, tuple, 'args')
+    assert_instance(kwargs, dict, 'kwargs')
+
+    sentinel = object()
+
+    if len(args) > 1:
+        default = args[1]
+        arguments = (args[0], sentinel, *args[2:])
+        keywords = kwargs
+    else:
+        default = kwargs.get('default')
+        arguments = args
+        keywords = {**kwargs, 'default': sentinel}
+
+    result = await original(*arguments, **keywords)
+
+    if result is sentinel:
+        return default, False
+
+    return result, True
+
+
 @functools.cache
 def _arguments_reprlib() -> reprlib.Repr:
     instance = reprlib.Repr()
@@ -110,6 +185,11 @@ def _call_record(
     kwargs: dict,
     method: CacheMethod,
 ) -> None:
+    assert_instance(calls, list, 'calls')
+    assert_that(len(alias) > 0, 'the alias is empty')
+    assert_instance(args, tuple, 'args')
+    assert_instance(kwargs, dict, 'kwargs')
+
     if not isinstance(method, CacheMethod):
         message = f'method must be a CacheMethod: {method!r}'
         raise TypeError(message)
@@ -149,9 +229,15 @@ def _call_tracked(
         message = f'original must be callable, not {type(original).__name__}'
         raise TypeError(message)
 
+    assert_that(len(alias) > 0, 'the alias is empty')
+    assert_instance(args, tuple, 'args')
+
     if not isinstance(calls, list):
         message = f'calls must be a list, not {type(calls).__name__}'
         raise TypeError(message)
+
+    assert_instance(kwargs, dict, 'kwargs')
+    assert_instance(method, CacheMethod, 'method')
 
     nested: list[CacheMethod] = []
     token = _active.set(nested)
@@ -188,6 +274,8 @@ def _call_tracked(
 
 
 def _cache_patch(cache: object, alias: str) -> None:
+    assert_that(hasattr(cache, '__dict__'), 'the cache cannot hold attributes')
+
     if not isinstance(alias, str):
         message = f'a cache alias must be text: {alias!r}'
         raise TypeError(message)
@@ -210,20 +298,36 @@ def _cache_patch(cache: object, alias: str) -> None:
                 continue
 
             wrapper = _wrapper_build(original, method=method, alias=alias)
+            bound = MethodType(wrapper, cache)
 
-            setattr(cache, method, wrapper)
+            setattr(cache, method, bound)
 
-        cache._kaleidoscope_patched = True  # ty:ignore[unresolved-attribute]
+        for method in CacheMethod:
+            name = f'a{method}'
+            original = getattr(cache, name, None)
+
+            if not callable(original):
+                continue
+
+            wrapper = _wrapper_async_build(original, method=method, alias=alias)
+            bound = MethodType(wrapper, cache)
+
+            setattr(cache, name, bound)
+
+        cache._kaleidoscope_patched = True  # ty:ignore[missing-attribute]
 
         if _is_weakly_referable(cache):
             _caches_patched().add(cache)
 
 
 def _cache_unpatch(cache: object) -> None:
+    assert_that(hasattr(cache, '__dict__'), 'the cache cannot hold attributes')
+
     attributes = vars(cache)
 
     for method in CacheMethod:
         attributes.pop(method, None)
+        attributes.pop(f'a{method}', None)
 
     attributes.pop('_kaleidoscope_patched', None)
 
@@ -249,6 +353,9 @@ def _caches_unpatch() -> None:
 
 
 def _get_tracked(original: Callable, args: tuple, kwargs: dict) -> tuple[object, bool]:
+    assert_instance(args, tuple, 'args')
+    assert_instance(kwargs, dict, 'kwargs')
+
     sentinel = object()
 
     if len(args) > 1:
@@ -280,6 +387,9 @@ def _hit_resolve(
         message = f'method must be a CacheMethod: {method!r}'
         raise TypeError(message)
 
+    assert_instance(args, tuple, 'args')
+    assert_instance(kwargs, dict, 'kwargs')
+
     if not isinstance(nested, list):
         message = f'nested must be a list, not {type(nested).__name__}'
         raise TypeError(message)
@@ -309,6 +419,11 @@ def _hit_resolve_guarded(
     nested: list[CacheMethod],
     result: object,
 ) -> bool:
+    assert_instance(method, CacheMethod, 'method')
+    assert_instance(args, tuple, 'args')
+    assert_instance(kwargs, dict, 'kwargs')
+    assert_instance(nested, list, 'nested')
+
     try:
         hit = _hit_resolve(method, args=args, kwargs=kwargs, nested=nested, result=result)
     except Exception:
@@ -344,17 +459,54 @@ def _hits_misses(calls: list[dict]) -> HitsMisses:
     return HitsMisses(hits, misses)
 
 
+def _wrapper_async_build(original: Callable, *, alias: str, method: CacheMethod) -> Callable:
+    assert_that(callable(original), 'the original is not callable')
+    assert_that(len(alias) > 0, 'the alias is empty')
+    assert_instance(method, CacheMethod, 'method')
+
+    @functools.wraps(original)
+    async def wrapper(instance: object, *args: object, **kwargs: object) -> Any:
+        _ = instance
+
+        calls = _collecting.get(None)
+
+        if calls is None:
+            return await original(*args, **kwargs)
+
+        active = _active.get(None)
+
+        if active is not None:
+            active.append(method)
+
+            return await original(*args, **kwargs)
+
+        return await _acall_tracked(
+            original,
+            alias=alias,
+            args=args,
+            calls=calls,
+            kwargs=kwargs,
+            method=method,
+        )
+
+    return wrapper
+
+
 def _wrapper_build(original: Callable, *, alias: str, method: CacheMethod) -> Callable:
     if not callable(original):
         message = f'original must be callable, not {type(original).__name__}'
         raise TypeError(message)
+
+    assert_that(len(alias) > 0, 'the alias is empty')
 
     if not isinstance(method, CacheMethod):
         message = f'method must be a CacheMethod: {method!r}'
         raise TypeError(message)
 
     @functools.wraps(original)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
+    def wrapper(instance: object, *args: object, **kwargs: object) -> Any:
+        _ = instance
+
         calls = _collecting.get(None)
 
         if calls is None:

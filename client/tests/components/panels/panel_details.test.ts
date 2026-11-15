@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import CachePanel from '../../../src/components/panels/CachePanel.vue';
+import GenericPanel from '../../../src/components/panels/GenericPanel.vue';
 import LineProfilerPanel from '../../../src/components/panels/LineProfilerPanel.vue';
 import MemoryPanel from '../../../src/components/panels/MemoryPanel.vue';
 import PrismCode from '../../../src/components/panels/PrismCode.vue';
@@ -23,7 +24,13 @@ interface CheckCase {
 }
 
 function element_named(wrapper: VueWrapper, selector: string, text: string): DOMWrapper<Element> {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+    assert(selector.length > 0, 'the selector is empty');
+    assert(text.length > 0, 'the element text is empty');
+
     const element = wrapper.findAll(selector).find(function(candidate) {
+        assert(candidate.exists(), 'the candidate element is missing');
+
         return candidate.text().startsWith(text);
     });
 
@@ -33,20 +40,32 @@ function element_named(wrapper: VueWrapper, selector: string, text: string): DOM
 }
 
 function cache_call(method: string, hit: boolean, args: string) {
+    assert(method.length > 0, 'the cache method is empty');
+    assert(args.length > 0, 'the cache arguments are empty');
+
     return { alias: 'default', args: args, duration_ms: 0.5, hit: hit, method: method };
 }
 
 function memory_row(type: string, count: number, size: number, category: string) {
+    assert(type.length > 0, 'the type name is empty');
+    assert(Number.isInteger(count), 'the object count is not an integer');
+    assert(Number.isInteger(size), 'the size is not an integer');
+    assert(category === category.toLowerCase(), 'the category is not lowercase');
+
     return { category: category, count: count, size: size, size_display: size + ' B', type: type };
 }
 
 function cache_data(call: Record<string, unknown>) {
+    assert(Object.keys(call).length > 0, 'the call overrides no field');
+
     const merged = { ...cache_call('GET', true, "'a'"), ...call };
 
     return { calls: [merged], count: 1, hits: 0, misses: 0, total_time: 1 };
 }
 
 function line_data(pct: unknown) {
+    assert(pct !== undefined, 'the line share is missing');
+
     const line = { hits: 1, lineno: 1, pct: pct, per_hit_ms: 1, source: 'x', time_ms: 1 };
 
     const function_entry = {
@@ -62,12 +81,16 @@ function line_data(pct: unknown) {
 }
 
 function memory_data(row: Record<string, unknown>) {
+    assert(Object.keys(row).length > 0, 'the row overrides no field');
+
     const merged = { ...memory_row('dict', 1, 64, 'builtin'), ...row };
 
     return { diff: [merged], total_objects: 1, total_size: 64, total_size_display: '64 B' };
 }
 
 function signals_data(signal: Record<string, unknown>) {
+    assert(Object.keys(signal).length > 0, 'the signal overrides no field');
+
     const merged = {
         module: 'django',
         name: 'post_save',
@@ -87,6 +110,9 @@ function signals_data(signal: Record<string, unknown>) {
 }
 
 function reported_by(component: Component, props: Record<string, unknown>): string {
+    assert(Object.keys(component).length > 0, 'the component is empty');
+    assert(Object.keys(props).length > 0, 'the props are empty');
+
     let thrown = '';
 
     try {
@@ -99,15 +125,34 @@ function reported_by(component: Component, props: Record<string, unknown>): stri
 }
 
 function texts_of(cells: DOMWrapper<Element>[]): string[] {
-    return cells.map(function(cell) { return cell.text(); });
+    assert(cells.length > 0, 'the cells are empty');
+
+    return cells.map(function(cell) {
+        assert(cell.exists(), 'the cell is missing');
+
+        return cell.text();
+    });
 }
 
 function classes_of(cells: DOMWrapper<Element>[]): string[] {
-    return cells.map(function(cell) { return cell.classes().join(' '); });
+    assert(cells.length > 0, 'the cells are empty');
+
+    return cells.map(function(cell) {
+        assert(cell.exists(), 'the cell is missing');
+
+        return cell.classes().join(' ');
+    });
 }
 
 function count_containing(texts: string[], part: string): number {
-    return texts.filter(function(text) { return text.includes(part); }).length;
+    assert(texts.length > 0, 'the texts are empty');
+    assert(part.length > 0, 'the part is empty');
+
+    return texts.filter(function(text) {
+        assert(text === text.trim(), 'the text carries outer whitespace');
+
+        return text.includes(part);
+    }).length;
 }
 
 describe('CachePanel details', function() {
@@ -126,12 +171,13 @@ describe('CachePanel details', function() {
         const results = wrapper.findAll('tbody tr td:nth-child(4)');
 
         expect(classes_of(methods)).toEqual([
-            'text-blue-400',
-            'text-green-400',
-            'text-red-400',
-            'text-yellow-400',
+            'text-ks-sky',
+            'text-ks-iris',
+            'text-ks-danger',
+            'text-ks-peony',
             '',
         ]);
+
         expect(texts_of(results)).toEqual(['Hit', '-', '-', '-', 'Miss']);
     });
 
@@ -149,6 +195,9 @@ describe('CachePanel details', function() {
 describe('CachePanel rows', function() {
     it('shows the first calls of a long table and the rest on request', async function() {
         const calls = Array.from({ length: ROWS_VISIBLE_MAX + 5 }, function(_unused, index) {
+            assert(_unused === undefined, 'the call slot holds a value');
+            assert(Number.isInteger(index), 'the call index is not an integer');
+
             return cache_call('GET', true, "'key:" + index + "'");
         });
 
@@ -168,6 +217,9 @@ describe('CachePanel rows', function() {
 describe('StaticFilesPanel rows', function() {
     it('shows the first files of a long list and the rest on request', async function() {
         const files = Array.from({ length: ROWS_VISIBLE_MAX + 3 }, function(_unused, index) {
+            assert(_unused === undefined, 'the file slot holds a value');
+            assert(Number.isInteger(index), 'the file index is not an integer');
+
             const path = String(index);
 
             return { finder: 'AppDirectoriesFinder', full_path: '/static/' + path, path: path };
@@ -188,6 +240,9 @@ describe('StaticFilesPanel rows', function() {
 describe('LineProfilerPanel details', function() {
     it('shades each line by its share of the time', function() {
         const lines = [50, 30, 15, 7, 1].map(function(pct, index) {
+            assert(pct <= 100, 'the line share is over 100 percent');
+            assert(Number.isInteger(index), 'the line index is not an integer');
+
             return {
                 hits: 1,
                 lineno: index + 1,
@@ -221,9 +276,9 @@ describe('LineProfilerPanel details', function() {
         expect(count_containing(rows, 'bg-ks-row-high')).toBe(1);
         expect(count_containing(rows, 'bg-ks-row-medium')).toBe(1);
         expect(count_containing(rows, 'bg-ks-row-low')).toBe(1);
-        expect(wrapper.findAll('td.text-red-400')).toHaveLength(1);
-        expect(wrapper.findAll('td.text-orange-400')).toHaveLength(1);
-        expect(wrapper.findAll('td.text-yellow-400')).toHaveLength(1);
+        expect(wrapper.findAll('td.text-ks-danger')).toHaveLength(1);
+        expect(wrapper.findAll('td.text-ks-warning')).toHaveLength(1);
+        expect(wrapper.findAll('td.text-ks-caution')).toHaveLength(1);
     });
 
     it('explains how to profile when nothing was profiled', function() {
@@ -247,6 +302,8 @@ const MEMORY_DATA = Object.freeze({
 });
 
 function types_shown(wrapper: VueWrapper): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return texts_of(wrapper.findAll('tbody tr td:first-child'));
 }
 
@@ -258,7 +315,7 @@ describe('MemoryPanel rows', function() {
 
         expect(types_shown(wrapper)).toEqual(['builtins.dict', 'app.Book']);
         expect(wrapper.text()).toContain('Total Objects1,200');
-        expect(wrapper.get('tbody tr td:first-child').classes()).toContain('text-red-400');
+        expect(wrapper.get('tbody tr td:nth-child(3)').classes()).toContain('text-ks-warning');
     });
 
     it('shows or hides each kind of row on request', async function() {
@@ -306,12 +363,16 @@ describe('MemoryPanel filters', function() {
 });
 
 function settings_mount(settings: Record<string, unknown>): VueWrapper {
+    assert(Object.keys(settings).length > 0, 'the settings are empty');
+
     const props = { data: { settings: settings } };
 
     return mount(SettingsPanel, { props: props }) as VueWrapper;
 }
 
 function previews(wrapper: VueWrapper): Record<string, string> {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     const shown: Record<string, string> = {};
 
     for (const row of wrapper.findAll('tbody tr')) {
@@ -407,7 +468,12 @@ describe('SettingsPanel interaction', function() {
 describe('TimerPanel details', function() {
     it('shows blanks for the fields a page did not report', function() {
         const wrapper = mount(TimerPanel, { props: { data: { total_ms: 5 } } }) as VueWrapper;
-        const rows = wrapper.findAll('tbody tr').map(function(row) { return row.text(); });
+
+        const rows = wrapper.findAll('tbody tr').map(function(row) {
+            assert(row.exists(), 'the row is missing');
+
+            return row.text();
+        });
 
         expect(rows).toEqual([
             'ServerWSGI',
@@ -454,6 +520,30 @@ const CHECK_CASES: readonly CheckCase[] = Object.freeze([
         message: 'TypeError: a cache key must be text: 7',
         name: 'a cache key that is not text',
         props: { data: cache_data({ args: 7 }) },
+    },
+    {
+        component: GenericPanel,
+        message: 'TypeError: the panel data must be a record, not string',
+        name: 'panel data that is text',
+        props: { data: 'x' },
+    },
+    {
+        component: GenericPanel,
+        message: 'TypeError: the panel data must be a record, not null',
+        name: 'panel data that is null',
+        props: { data: null },
+    },
+    {
+        component: GenericPanel,
+        message: 'TypeError: the panel data must be a record, not a list',
+        name: 'panel data that is a list',
+        props: { data: [] },
+    },
+    {
+        component: GenericPanel,
+        message: 'TypeError: a panel value is not JSON: function',
+        name: 'a panel value that has no JSON text',
+        props: { data: { hook: Math.max } },
     },
     {
         component: LineProfilerPanel,

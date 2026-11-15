@@ -12,11 +12,12 @@ import django.dispatch
 
 from contextvars import ContextVar
 from dataclasses import dataclass
-from types import MappingProxyType, ModuleType
+from types import MappingProxyType, ModuleType, NoneType
 from typing import TYPE_CHECKING
 
 from django.utils.module_loading import import_string
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Installable, Panel, RequestHook, ResponseHook
 from django_kaleidoscope.patch import method_patch, method_unpatch, patch_marked
@@ -89,6 +90,8 @@ class SendLog:
 
 
 def _errors_counted(responses: list | None, *, robust: bool) -> int:
+    assert_that(isinstance(responses, (list, NoneType)), 'the responses are not a list or None')
+
     if responses is None:
         return 1
 
@@ -99,10 +102,14 @@ def _errors_counted(responses: list | None, *, robust: bool) -> int:
 
 
 def _group_duration_ns(group: SendGroup) -> int:
+    assert_instance(group, SendGroup, 'group')
+
     return group.duration_ns
 
 
 def _receiver_described(receiver: object) -> dict:
+    assert_that(callable(receiver), 'the receiver is not callable')
+
     if isinstance(receiver, weakref.ReferenceType):
         receiver = receiver()
 
@@ -127,6 +134,8 @@ def _receiver_described(receiver: object) -> dict:
 
 
 def _receivers_responded(responses: list | None) -> list:
+    assert_that(isinstance(responses, (list, NoneType)), 'the responses are not a list or None')
+
     if responses is None:
         return []
 
@@ -139,7 +148,13 @@ def _send_async_wrapper_build(original: Callable, *, robust: bool) -> Callable:
         raise TypeError(message)
 
     @functools.wraps(original)
-    async def send_tracked(signal: object, sender: object, **named: object) -> list:
+    async def send_tracked(
+        signal: django.dispatch.Signal,
+        sender: object,
+        **named: object,
+    ) -> list:
+        assert_instance(signal, django.dispatch.Signal, 'signal')
+
         log = _collecting.get(None)
 
         if log is None:
@@ -176,6 +191,9 @@ def _send_async_wrapper_build(original: Callable, *, robust: bool) -> Callable:
 
 
 def _send_described(group: SendGroup, paths: dict[object, str]) -> dict:
+    assert_instance(group, SendGroup, 'group')
+    assert_instance(paths, dict, 'paths')
+
     path = paths.get(group.signal, '')
     receivers = [_receiver_described(receiver)['path'] for receiver in group.receivers]
 
@@ -199,8 +217,14 @@ def _send_record(
     responses: list | None,
     robust: bool,
     sender: object,
-    signal: object,
+    signal: django.dispatch.Signal,
 ) -> None:
+    assert_instance(log, SendLog, 'log')
+    assert_that(depth >= 0, 'the depth is negative')
+    assert_that(duration_ns >= 0, 'the duration is negative')
+    assert_that(isinstance(responses, (list, NoneType)), 'the responses are not a list or None')
+    assert_instance(signal, django.dispatch.Signal, 'signal')
+
     if log.closed:
         return
 
@@ -242,7 +266,9 @@ def _send_wrapper_build(original: Callable, *, robust: bool) -> Callable:
         raise TypeError(message)
 
     @functools.wraps(original)
-    def send_tracked(signal: object, sender: object, **named: object) -> list:
+    def send_tracked(signal: django.dispatch.Signal, sender: object, **named: object) -> list:
+        assert_instance(signal, django.dispatch.Signal, 'signal')
+
         log = _collecting.get(None)
 
         if log is None:
@@ -289,6 +315,9 @@ def _sender_label(sender: object) -> str:
 
 
 def _sends_merged(log: SendLog, addition: SendLog) -> None:
+    assert_instance(log, SendLog, 'log')
+    assert_that(addition.closed, 'the addition is still open')
+
     for key, group in addition.groups.items():
         existing = log.groups.get(key)
 
@@ -330,6 +359,8 @@ def _signal_candidates() -> dict[object, list[str]]:
 
 
 def _signal_described(signal: object, path: str) -> dict:
+    assert_instance(signal, django.dispatch.Signal, 'signal')
+
     if not isinstance(path, str):
         message = f'a signal path must be text: {path!r}'
         raise TypeError(message)
@@ -350,10 +381,14 @@ def _signal_described(signal: object, path: str) -> dict:
 
 
 def _signal_order(signal: dict) -> tuple[str, str]:
+    assert_instance(signal, dict, 'signal')
+
     return signal['name'], signal['module']
 
 
 def _signal_path_assigns(path: str) -> bool:
+    assert_that('.' in path, 'the path is not dotted')
+
     module_name, attribute = path.rsplit('.', 1)
     filename = getattr(sys.modules.get(module_name), '__file__', None)
 
@@ -367,6 +402,8 @@ def _signal_path_assigns(path: str) -> bool:
 
 
 def _signal_path_chosen(found: list[str]) -> str:
+    assert_that(len(found) > 0, 'the paths are empty')
+
     if len(found) == 1:
         return found[0]
 
@@ -376,6 +413,8 @@ def _signal_path_chosen(found: list[str]) -> str:
 
 
 def _signal_path_rank(path: str) -> tuple[bool, int, str]:
+    assert_instance(path, str, 'path')
+
     module_name = path.rsplit('.', 1)[0]
     defined_in_signals = module_name.rsplit('.', 1)[-1] == 'signals'
 
@@ -402,6 +441,8 @@ def _signal_paths() -> dict[object, str]:
 
 
 def _signals_described(paths: dict[object, str]) -> dict:
+    assert_instance(paths, dict, 'paths')
+
     signals = [_signal_described(signal, path) for signal, path in paths.items()]
 
     signals.sort(key=_signal_order)

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import ProfilingPanel from '../../../src/components/panels/ProfilingPanel.vue';
 
@@ -9,10 +9,14 @@ const PROFILE = Object.freeze({
 });
 
 function panel_mount(data: Record<string, unknown>): VueWrapper {
+    assert(Object.keys(data).length <= 4, 'the data names more fields than the panel reads');
+
     return mount(ProfilingPanel, { props: { data: data } }) as VueWrapper;
 }
 
 function loading_shown(wrapper: VueWrapper): boolean {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.text().includes('Loading profile...');
 }
 
@@ -107,6 +111,8 @@ describe('ProfilingPanel changes', function() {
         expect(loading_shown(wrapper)).toBe(true);
 
         const toggle = wrapper.findAll('div.cursor-pointer').find(function(element) {
+            assert(element.exists(), 'the element is missing');
+
             return element.text() === 'Profile';
         });
 

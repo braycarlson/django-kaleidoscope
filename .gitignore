@@ -48,6 +48,9 @@ htmlcov/
 .tigerstyle_cache/
 .ty/
 
+# Documentation
+/site/
+
 # Misc
 *.pdb
 .cache/

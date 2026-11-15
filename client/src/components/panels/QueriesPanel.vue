@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { ChevronRight, Trash2 } from 'lucide-vue-next';
-import { fetch_native, json_fetch } from '../../services/api';
+import { fetch_native, json_fetch, toolbar_url } from '../../services/api';
 import { sql_formatter_preload } from '../../services/sql_formatter';
 import { use_sort, compare_sort_values } from '../../composables/use_sort';
 import { rows_hidden_count, rows_visible } from '../../services/table';
@@ -277,9 +277,9 @@ function width_bar(time_ms: number): number {
 }
 
 function color_bar(time_ms: number): string {
-    if (time_ms < 2) return '#4caf50';
-    if (time_ms < 10) return '#ff9800';
-    return '#f44336';
+    if (time_ms < 2) return 'var(--ks-accent-fill)';
+    if (time_ms < 10) return 'var(--ks-caution)';
+    return 'var(--ks-warning)';
 }
 
 function rows_text(rows: number | null): string {
@@ -467,7 +467,7 @@ function query_close() {
 }
 
 function clear() {
-    void fetch_native('/__kaleidoscope__/panels/queries/action/clear/').catch(function() {
+    void fetch_native(toolbar_url('panels/queries/action/clear/')).catch(function() {
         return undefined;
     }).then(function() {
         emit('refresh');
@@ -478,7 +478,7 @@ function track_ajax_toggle() {
     const enabled = !track_ajax.value;
     const action = enabled ? 'track-ajax-on' : 'track-ajax-off';
 
-    json_fetch('/__kaleidoscope__/panels/queries/action/' + action + '/').then(function() {
+    json_fetch(toolbar_url('panels/queries/action/' + action + '/')).then(function() {
         track_ajax.value = enabled;
     }).catch(function() {
         emit('refresh');
@@ -489,7 +489,7 @@ function track_page_toggle() {
     const enabled = !track_page.value;
     const action = enabled ? 'track-page-on' : 'track-page-off';
 
-    json_fetch('/__kaleidoscope__/panels/queries/action/' + action + '/').then(function() {
+    json_fetch(toolbar_url('panels/queries/action/' + action + '/')).then(function() {
         track_page.value = enabled;
     }).catch(function() {
         emit('refresh');
@@ -509,17 +509,17 @@ function track_page_toggle() {
 
         <PanelHeader :stats="stats_header" />
 
-        <div class="flex items-center gap-3 sm:gap-6 pb-4 mb-5 border-b border-white/6 flex-wrap">
-            <span class="opacity-40 text-[13px]">Track:</span>
+        <div class="flex items-center gap-3 sm:gap-6 pb-4 mb-5 border-b border-ks-divider flex-wrap">
+            <span class="text-ks-muted text-[13px]">Track:</span>
             <div class="flex items-center gap-2 cursor-pointer" @click="track_page_toggle">
-                <div class="relative w-7 h-4 rounded-full transition-colors" :class="track_page ? 'bg-blue-600' : 'bg-white/10'">
-                    <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform" :class="{ 'translate-x-3': track_page }" />
+                <div class="relative w-7 h-4 rounded-full transition-colors" :class="track_page ? 'bg-ks-accent-fill' : 'bg-ks-toggle'">
+                    <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-ks-thumb transition-transform" :class="{ 'translate-x-3': track_page }" />
                 </div>
                 <span class="text-[13px]" :class="track_page ? '' : 'opacity-40'">Page</span>
             </div>
             <div class="flex items-center gap-2 cursor-pointer" @click="track_ajax_toggle">
-                <div class="relative w-7 h-4 rounded-full transition-colors" :class="track_ajax ? 'bg-purple-600' : 'bg-white/10'">
-                    <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform" :class="{ 'translate-x-3': track_ajax }" />
+                <div class="relative w-7 h-4 rounded-full transition-colors" :class="track_ajax ? 'bg-ks-accent-fill' : 'bg-ks-toggle'">
+                    <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-ks-thumb transition-transform" :class="{ 'translate-x-3': track_ajax }" />
                 </div>
                 <span class="text-[13px]" :class="track_ajax ? '' : 'opacity-40'">AJAX</span>
             </div>
@@ -536,7 +536,7 @@ function track_page_toggle() {
                     type="button"
                     aria-label="Clear the recorded requests"
                     title="Clear the recorded requests"
-                    class="ml-auto text-red-500 hover:text-red-400"
+                    class="ml-auto text-ks-muted hover:text-ks-danger"
                     @click.stop="clear"
                 >
                     <Trash2 :size="13" />
@@ -551,7 +551,7 @@ function track_page_toggle() {
                 <table class="w-full border-collapse table-fixed min-w-[500px]">
                     <thead>
                         <tr>
-                            <th class="w-6 px-1 sm:px-2.5 py-2 text-left text-xs font-semibold opacity-40" />
+                            <th class="w-6 px-1 sm:px-2.5 py-2 text-left text-xs font-semibold text-ks-muted" />
                             <SortHeader column="is_ajax" :sort_column="sort_column" :sort_direction="sort_direction" label="Type" class="w-16!" @sort="sort_toggle" />
                             <SortHeader column="method" :sort_column="sort_column" :sort_direction="sort_direction" label="Method" class="w-16! sm:w-20!" @sort="sort_toggle" />
                             <SortHeader column="path" :sort_column="sort_column" :sort_direction="sort_direction" label="Path" @sort="sort_toggle" />
@@ -564,23 +564,23 @@ function track_page_toggle() {
                     </thead>
                     <tbody>
                         <template v-for="request in requests_filtered" :key="request._key">
-                            <tr class="cursor-pointer hover:bg-white/3" @click="request_toggle(request._key)">
-                                <td class="w-6 px-1 sm:px-2.5 py-2.5 border-b border-white/4">
-                                    <ChevronRight :size="12" class="inline-block opacity-30 transition-transform" :class="{ 'rotate-90': requests_expanded[request._key] }" />
+                            <tr class="cursor-pointer hover:bg-ks-hover" @click="request_toggle(request._key)">
+                                <td class="w-6 px-1 sm:px-2.5 py-2.5 border-b border-ks-row">
+                                    <ChevronRight :size="12" class="inline-block text-ks-faint transition-transform" :class="{ 'rotate-90': requests_expanded[request._key] }" />
                                 </td>
-                                <td class="w-16 px-2 py-2.5 border-b border-white/4">
-                                    <span class="inline-block px-1.5 py-px rounded-sm text-[11px] font-bold" :class="request.is_ajax ? 'bg-purple-700 text-white' : 'bg-blue-600 text-white'">{{ request.is_ajax ? 'AJAX' : 'PAGE' }}</span>
+                                <td class="w-16 px-2 py-2.5 border-b border-ks-row">
+                                    <span class="inline-block px-1.5 py-px rounded-sm text-[11px] font-bold" :class="request.is_ajax ? 'bg-ks-peony/15 text-ks-peony' : 'bg-ks-iris/15 text-ks-iris'">{{ request.is_ajax ? 'AJAX' : 'PAGE' }}</span>
                                 </td>
-                                <td class="w-16 sm:w-20 px-2 py-2.5 border-b border-white/4 font-semibold">{{ request.method }}</td>
-                                <td class="px-2 py-2.5 border-b border-white/4 opacity-70 overflow-hidden text-ellipsis whitespace-nowrap max-w-0" :title="request.path">{{ request.path }}</td>
-                                <td class="w-16 px-2 py-2.5 border-b border-white/4 font-semibold hidden sm:table-cell" :class="request.status_code >= 400 ? 'text-red-500' : ''">{{ request.status_code }}</td>
-                                <td class="w-[70px] px-2 py-2.5 border-b border-white/4" :class="request.query_count > 10 ? 'text-orange-500 font-semibold' : ''">{{ request.query_count }}</td>
-                                <td class="w-20 sm:w-24 px-2 py-2.5 border-b border-white/4 font-mono whitespace-nowrap">{{ request.query_time }} ms</td>
-                                <td class="w-24 px-2 py-2.5 border-b border-white/4 font-mono whitespace-nowrap hidden sm:table-cell">{{ request.duration }} ms</td>
-                                <td class="w-24 px-2 py-2.5 border-b border-white/4 hidden sm:table-cell" :class="request.duplicate_count > 10 ? 'text-orange-500 font-semibold' : ''">{{ request.duplicate_count || '' }}</td>
+                                <td class="w-16 sm:w-20 px-2 py-2.5 border-b border-ks-row font-semibold">{{ request.method }}</td>
+                                <td class="px-2 py-2.5 border-b border-ks-row text-ks-soft overflow-hidden text-ellipsis whitespace-nowrap max-w-0" :title="request.path">{{ request.path }}</td>
+                                <td class="w-16 px-2 py-2.5 border-b border-ks-row font-semibold hidden sm:table-cell" :class="request.status_code >= 400 ? 'text-ks-danger' : ''">{{ request.status_code }}</td>
+                                <td class="w-[70px] px-2 py-2.5 border-b border-ks-row" :class="request.query_count > 10 ? 'text-ks-warning font-semibold' : ''">{{ request.query_count }}</td>
+                                <td class="w-20 sm:w-24 px-2 py-2.5 border-b border-ks-row font-mono whitespace-nowrap">{{ request.query_time }} ms</td>
+                                <td class="w-24 px-2 py-2.5 border-b border-ks-row font-mono whitespace-nowrap hidden sm:table-cell">{{ request.duration }} ms</td>
+                                <td class="w-24 px-2 py-2.5 border-b border-ks-row hidden sm:table-cell" :class="request.duplicate_count > 10 ? 'text-ks-warning font-semibold' : ''">{{ request.duplicate_count || '' }}</td>
                             </tr>
                             <tr v-if="requests_expanded[request._key]">
-                                <td colspan="9" class="p-0! px-1! sm:px-2.5! pb-4! border-b border-white/6">
+                                <td colspan="9" class="p-0! px-1! sm:px-2.5! pb-4! border-b border-ks-divider">
                                     <div class="overflow-x-auto">
                                         <table class="w-full border-collapse min-w-[350px] sm:min-w-[500px]">
                                             <thead>
@@ -598,95 +598,95 @@ function track_page_toggle() {
                                             <thead>
                                                 <tr>
                                                     <th class="w-5 px-2 py-1.5 hidden sm:table-cell" />
-                                                    <th class="w-[120px] px-2 py-1.5 text-left text-[11px] font-semibold opacity-40 hidden sm:table-cell">Bar</th>
+                                                    <th class="w-[120px] px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted hidden sm:table-cell">Bar</th>
                                                     <SortHeader :column="'time_ms'" :sort_column="query_sort_column(request._key)" :sort_direction="query_sort_direction(request._key)" label="Time" class="w-[90px]! sm:w-[110px]!" @sort="query_sort_toggle(request._key, $event)" />
-                                                    <th class="w-[60px] px-2 py-1.5 text-left text-[11px] font-semibold opacity-40">Count</th>
+                                                    <th class="w-[60px] px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted">Count</th>
                                                     <SortHeader v-if="request.rows_known" :column="'rows'" :sort_column="query_sort_column(request._key)" :sort_direction="query_sort_direction(request._key)" label="Rows" class="w-[70px]! hidden sm:table-cell" @sort="query_sort_toggle(request._key, $event)" />
-                                                    <th class="px-2 py-1.5 text-left text-[11px] font-semibold opacity-40">SQL</th>
+                                                    <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted">SQL</th>
                                                     <th class="w-8 px-2 py-1.5" />
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <template v-for="group in rows_visible(groups_of(request._key), groups_complete[request._key] === true)" :key="group.sql">
-                                                    <tr class="hover:bg-white/3">
+                                                    <tr class="hover:bg-ks-hover">
                                                         <td
-                                                            class="w-5 px-2 py-1.5 border-t border-white/4 align-middle hidden sm:table-cell"
+                                                            class="w-5 px-2 py-1.5 border-t border-ks-row align-middle hidden sm:table-cell"
                                                             :class="group.count > 1 ? 'cursor-pointer' : ''"
                                                             @click.stop="group.count > 1 ? group_toggle(request._key, group.sql) : null"
                                                         >
                                                             <ChevronRight
                                                                 v-if="group.count > 1"
                                                                 :size="12"
-                                                                class="opacity-40 transition-transform"
+                                                                class="text-ks-muted transition-transform"
                                                                 :class="group_is_expanded(request._key, group.sql) ? 'rotate-90' : ''"
                                                             />
                                                         </td>
                                                         <td
-                                                            class="w-[120px] px-2 py-1.5 border-t border-white/4 align-middle hidden sm:table-cell cursor-pointer"
+                                                            class="w-[120px] px-2 py-1.5 border-t border-ks-row align-middle hidden sm:table-cell cursor-pointer"
                                                             @click.stop="query_open(group.primary, group.primary.index)"
                                                         >
-                                                            <div class="h-2 rounded-full bg-white/6 overflow-hidden">
+                                                            <div class="h-2 rounded-full bg-ks-divider overflow-hidden">
                                                                 <div class="h-full rounded-full" :style="{ width: width_bar(group.time_total_ms) + '%', backgroundColor: color_bar(group.time_slowest_ms) }" />
                                                             </div>
                                                         </td>
                                                         <td
-                                                            class="w-[90px] sm:w-[110px] px-2 py-1.5 border-t border-white/4 align-top cursor-pointer"
-                                                            :class="[group.time_total_ms >= 10 ? 'text-orange-500 font-semibold' : '']"
+                                                            class="w-[90px] sm:w-[110px] px-2 py-1.5 border-t border-ks-row align-top cursor-pointer"
+                                                            :class="[group.time_total_ms >= 10 ? 'text-ks-warning font-semibold' : '']"
                                                             :title="group.count > 1 ? 'Total ' + group.time_total_ms.toFixed(1) + ' ms, slowest ' + group.time_slowest_ms.toFixed(1) + ' ms, avg ' + group.time_avg_ms.toFixed(1) + ' ms' : ''"
                                                             @click.stop="query_open(group.primary, group.primary.index)"
                                                         >
                                                             {{ group.time_total_ms.toFixed(1) }} ms
                                                         </td>
-                                                        <td class="w-[60px] px-2 py-1.5 border-t border-white/4">
+                                                        <td class="w-[60px] px-2 py-1.5 border-t border-ks-row">
                                                             <span
                                                                 v-if="group.count > 1"
-                                                                class="inline-block bg-orange-600/80 text-white px-1.5 py-px rounded-sm text-[11px] font-bold cursor-pointer"
+                                                                class="inline-block bg-ks-warning/15 text-ks-warning px-1.5 py-px rounded-sm text-[11px] font-bold cursor-pointer"
                                                                 @click.stop="group_toggle(request._key, group.sql)"
                                                             >×{{ group.count }}</span>
                                                         </td>
-                                                        <td v-if="request.rows_known" data-ks="query-rows" class="w-[70px] px-2 py-1.5 border-t border-white/4 align-top text-[12px] hidden sm:table-cell">{{ rows_text(group.primary.rows) }}</td>
+                                                        <td v-if="request.rows_known" data-ks="query-rows" class="w-[70px] px-2 py-1.5 border-t border-ks-row align-top text-[12px] hidden sm:table-cell">{{ rows_text(group.primary.rows) }}</td>
                                                         <td
-                                                            class="px-2 py-1.5 border-t border-white/4 align-top max-w-0 cursor-pointer"
+                                                            class="px-2 py-1.5 border-t border-ks-row align-top max-w-0 cursor-pointer"
                                                             @click.stop="query_open(group.primary, group.primary.index)"
                                                         >
                                                             <span class="font-mono text-xs leading-relaxed whitespace-nowrap overflow-hidden text-ellipsis block">{{ group.sql }}</span>
                                                             <div
                                                                 v-if="template_location(group.primary)"
                                                                 data-ks="query-template"
-                                                                class="font-mono text-[11px] leading-relaxed opacity-50 whitespace-nowrap overflow-hidden text-ellipsis"
+                                                                class="font-mono text-[11px] leading-relaxed text-ks-muted whitespace-nowrap overflow-hidden text-ellipsis"
                                                                 :title="template_location(group.primary)"
                                                             >
                                                                 {{ template_location(group.primary) }}
                                                             </div>
                                                         </td>
                                                         <td
-                                                            class="w-8 px-2 py-1.5 border-t border-white/4 cursor-pointer"
+                                                            class="w-8 px-2 py-1.5 border-t border-ks-row cursor-pointer"
                                                             @click.stop="query_open(group.primary, group.primary.index)"
                                                         >
-                                                            <ChevronRight :size="14" class="inline-block text-purple-400 opacity-60 hover:opacity-100" />
+                                                            <ChevronRight :size="14" class="inline-block text-ks-accent opacity-60 hover:opacity-100" />
                                                         </td>
                                                     </tr>
                                                     <template v-if="group.count > 1 && group_is_expanded(request._key, group.sql)">
                                                         <tr
                                                             v-for="occurrence in rows_visible(group.occurrences, occurrences_are_complete(request._key, group.sql))"
                                                             :key="occurrence.index"
-                                                            class="cursor-pointer hover:bg-white/3 bg-white/1.5"
+                                                            class="cursor-pointer bg-ks-hover/50 hover:bg-ks-hover"
                                                             @click.stop="query_open(occurrence, occurrence.index)"
                                                         >
-                                                            <td class="w-5 px-2 py-1 border-t border-white/3 hidden sm:table-cell" />
-                                                            <td class="w-[120px] px-2 py-1 border-t border-white/3 align-middle hidden sm:table-cell">
-                                                                <div class="h-1.5 rounded-full bg-white/6 overflow-hidden">
+                                                            <td class="w-5 px-2 py-1 border-t border-ks-row hidden sm:table-cell" />
+                                                            <td class="w-[120px] px-2 py-1 border-t border-ks-row align-middle hidden sm:table-cell">
+                                                                <div class="h-1.5 rounded-full bg-ks-divider overflow-hidden">
                                                                     <div class="h-full rounded-full" :style="{ width: width_bar(occurrence.time_ms) + '%', backgroundColor: color_bar(occurrence.time_ms) }" />
                                                                 </div>
                                                             </td>
-                                                            <td class="w-[90px] sm:w-[110px] px-2 py-1 border-t border-white/3 align-top text-[12px]" :class="[occurrence.time_ms >= 10 ? 'text-orange-500' : 'opacity-70']">{{ occurrence.time_ms.toFixed(1) }} ms</td>
-                                                            <td class="w-[60px] px-2 py-1 border-t border-white/3" />
-                                                            <td v-if="request.rows_known" class="w-[70px] px-2 py-1 border-t border-white/3 align-top text-[11px] opacity-70 hidden sm:table-cell">{{ rows_text(occurrence.rows) }}</td>
-                                                            <td class="px-2 py-1 border-t border-white/3 align-top max-w-0 opacity-60">
+                                                            <td class="w-[90px] sm:w-[110px] px-2 py-1 border-t border-ks-row align-top text-[12px]" :class="[occurrence.time_ms >= 10 ? 'text-ks-warning' : 'text-ks-soft']">{{ occurrence.time_ms.toFixed(1) }} ms</td>
+                                                            <td class="w-[60px] px-2 py-1 border-t border-ks-row" />
+                                                            <td v-if="request.rows_known" class="w-[70px] px-2 py-1 border-t border-ks-row align-top text-[11px] text-ks-soft hidden sm:table-cell">{{ rows_text(occurrence.rows) }}</td>
+                                                            <td class="px-2 py-1 border-t border-ks-row align-top max-w-0 text-ks-soft">
                                                                 <span class="font-mono text-[11px] leading-relaxed whitespace-nowrap overflow-hidden text-ellipsis block">{{ occurrence.sql }}</span>
                                                             </td>
-                                                            <td class="w-8 px-2 py-1 border-t border-white/3">
-                                                                <ChevronRight :size="12" class="inline-block text-purple-400 opacity-40 hover:opacity-100" />
+                                                            <td class="w-8 px-2 py-1 border-t border-ks-row">
+                                                                <ChevronRight :size="12" class="inline-block text-ks-accent opacity-40 hover:opacity-100" />
                                                             </td>
                                                         </tr>
                                                         <RowsMore
@@ -713,7 +713,7 @@ function track_page_toggle() {
                 </table>
             </div>
         </CollapsibleSection>
-        <div v-else-if="!requests_sorted.length" class="py-10 text-center opacity-30 italic">No requests captured</div>
+        <div v-else-if="!requests_sorted.length" class="py-10 text-center text-ks-muted italic">No requests captured</div>
 
         <CollapsibleSection
             v-if="groups_similar.length"
@@ -728,16 +728,16 @@ function track_page_toggle() {
                 <table class="w-full border-collapse min-w-[350px]">
                     <thead>
                         <tr>
-                            <th class="w-[60px] px-2 py-1.5 text-left text-xs font-semibold opacity-40">Count</th>
-                            <th class="w-[80px] px-2 py-1.5 text-left text-xs font-semibold opacity-40">Time</th>
-                            <th class="px-2 py-1.5 text-left text-xs font-semibold opacity-40">Query Pattern</th>
+                            <th class="w-[60px] px-2 py-1.5 text-left text-xs font-semibold text-ks-muted">Count</th>
+                            <th class="w-[80px] px-2 py-1.5 text-left text-xs font-semibold text-ks-muted">Time</th>
+                            <th class="px-2 py-1.5 text-left text-xs font-semibold text-ks-muted">Query Pattern</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="(group, i) in groups_similar_filtered" :key="i" class="hover:bg-white/2">
-                            <td class="w-[60px] px-2 py-1.5 text-[13px] border-t border-white/4" :class="group.count > 5 ? 'text-orange-500 font-semibold' : ''">{{ group.count }}</td>
-                            <td class="w-[80px] px-2 py-1.5 text-[13px] border-t border-white/4">{{ group.total_time.toFixed(2) }} ms</td>
-                            <td class="px-2 py-1.5 border-t border-white/4">
+                        <tr v-for="(group, i) in groups_similar_filtered" :key="i" class="hover:bg-ks-hover">
+                            <td class="w-[60px] px-2 py-1.5 text-[13px] border-t border-ks-row" :class="group.count > 5 ? 'text-ks-warning font-semibold' : ''">{{ group.count }}</td>
+                            <td class="w-[80px] px-2 py-1.5 text-[13px] border-t border-ks-row">{{ group.total_time.toFixed(2) }} ms</td>
+                            <td class="px-2 py-1.5 border-t border-ks-row">
                                 <div class="overflow-hidden max-h-[22px]">
                                     <span class="font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{{ group.example }}</span>
                                 </div>

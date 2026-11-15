@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { SOMETIMES_TARGETS, simulation_run } from './engine';
 import { seeds_from_environment, step_count_from_environment } from './rng';
 
@@ -13,6 +13,8 @@ describe('the toolbar simulation', function() {
     it.each(seeds_from_environment())(
         'holds every invariant on a reliable network with seed %i',
         async function(seed) {
+            assert(Number.isInteger(seed), 'the seed is not an integer');
+
             await simulation_run(seed, STEP_COUNT, FAULTS_NONE);
         },
         TIMEOUT_MS,
@@ -21,6 +23,8 @@ describe('the toolbar simulation', function() {
     it.each(seeds_from_environment())(
         'holds every invariant on a faulty network with seed %i',
         async function(seed) {
+            assert(Number.isInteger(seed), 'the seed is not an integer');
+
             await simulation_run(seed, STEP_COUNT, FAULTS_SOME);
         },
         TIMEOUT_MS,
@@ -37,7 +41,11 @@ describe('the toolbar simulation', function() {
             }
         }
 
-        const unreached = SOMETIMES_TARGETS.filter(function(target) { return !reached[target]; });
+        const unreached = SOMETIMES_TARGETS.filter(function(target) {
+            assert(Object.hasOwn(reached, target), 'the target was never counted');
+
+            return !reached[target];
+        });
 
         expect(unreached).toEqual([]);
     }, TIMEOUT_MS * 4);

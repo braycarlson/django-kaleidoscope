@@ -31,6 +31,10 @@ def test_a_metric_refuses_a_field_of_the_wrong_kind(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert isinstance(arguments, dict)
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         ServerTimingMetric(**arguments)
 
@@ -57,6 +61,11 @@ def test_a_panel_class_with_a_malformed_attribute_cannot_be_built(
     value: object,
     pattern: str,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert hasattr(_PanelBare, attribute)
+    assert value is not getattr(_PanelBare, attribute)
+    assert pattern.startswith(attribute)
+
     monkeypatch.setattr(_PanelBare, attribute, value)
 
     with pytest.raises(TypeError, match=f'_PanelBare.{pattern}'):

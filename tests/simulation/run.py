@@ -42,9 +42,13 @@ class Run:
         return list(self.journal)[-JOURNAL_TAIL_LINES:]
 
     def log(self, message: str) -> None:
+        assert len(message) > 0
+
         self.journal.append(f'step {self.step}: {message}')
 
     def sometimes(self, name: str, *, condition: bool = True) -> None:
+        assert len(name) > 0
+
         if name not in self.sometimes_counts:
             if len(self.sometimes_counts) >= SOMETIMES_NAMES_MAX:
                 message = f'sometimes names exceed {SOMETIMES_NAMES_MAX}: {name!r}'
@@ -60,6 +64,8 @@ class Run:
 
 
 def _bounds_validate(name: str, value: int, *, value_min: int, value_max: int) -> None:
+    assert len(name) > 0
+
     if value < value_min:
         message = f'{name} must be within {value_min}..{value_max}: {value}'
         raise SimulationBoundsError(message)
@@ -74,6 +80,9 @@ def _callable_name(target: Callable[..., object]) -> str:
 
 
 def _checkpoint_run(run: Run, invariants: Sequence[Invariant]) -> None:
+    assert isinstance(run, Run)
+    assert all(callable(invariant) for invariant in invariants)
+
     for invariant in invariants:
         invariant(run)
 
@@ -92,6 +101,11 @@ def simulate(
     if not actions:
         message = 'simulate needs at least one action'
         raise SimulationBoundsError(message)
+
+    assert isinstance(checkpoint_every, int)
+    assert all(callable(invariant) for invariant in invariants)
+    assert isinstance(seed, int)
+    assert isinstance(step_count, int)
 
     _bounds_validate('seed', seed, value_min=0, value_max=SEED_MAX)
     _bounds_validate('step_count', step_count, value_min=1, value_max=STEP_COUNT_MAX)

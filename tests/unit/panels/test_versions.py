@@ -12,6 +12,8 @@ from django_kaleidoscope.panels.versions import VersionsPanel, _metadata_text
 
 class _Distribution:
     def __init__(self, fields: dict[str, str]) -> None:
+        assert isinstance(fields, dict)
+
         self.fields = fields
 
     @property
@@ -26,6 +28,8 @@ class _Distribution:
 
 class _DistributionLoose:
     def __init__(self, metadata: dict[str, object]) -> None:
+        assert isinstance(metadata, dict)
+
         self.metadata = metadata
 
 
@@ -39,6 +43,9 @@ class _DistributionBroken:
 
 
 def _panel_with(monkeypatch: pytest.MonkeyPatch, entries: list[object]) -> VersionsPanel:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(entries, list)
+
     def distributions() -> list[object]:
         return entries
 
@@ -59,6 +66,8 @@ def test_versions_list_the_installed_packages_sorted_by_name() -> None:
 
 
 def test_versions_skip_a_distribution_without_a_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     entries = [
         _Distribution({'Version': '1.0'}),
         _Distribution({'Name': '   ', 'Version': '2.0'}),
@@ -74,6 +83,8 @@ def test_versions_skip_a_distribution_whose_metadata_cannot_be_read(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     entries = [_DistributionBroken(), _Distribution({'Name': 'alpha', 'Version': '1.0'})]
     packages = _panel_with(monkeypatch, entries).get_data()['packages']
 
@@ -84,6 +95,8 @@ def test_versions_skip_a_distribution_whose_metadata_cannot_be_read(
 def test_versions_keep_the_first_of_two_distributions_with_one_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     entries = [
         _Distribution({'Name': 'Alpha', 'Version': '1.0'}),
         _Distribution({'Name': 'alpha', 'Version': '2.0'}),
@@ -109,6 +122,9 @@ def test_versions_describe_a_package_by_summary_then_description(
     fields: dict[str, str],
     expected: str,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(fields, dict)
+
     entry = _Distribution({'Name': 'alpha', 'Version': '1.0', **fields})
     packages = _panel_with(monkeypatch, [entry]).get_data()['packages']
 
@@ -125,6 +141,8 @@ def test_versions_summary_counts_the_packages(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_versions_scan_the_environment_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     calls = []
 
     def distributions() -> list[object]:
@@ -144,6 +162,8 @@ def test_versions_scan_the_environment_once(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_versions_show_metadata_that_is_not_text_as_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     metadata = {'Name': 'alpha', 'Summary': ['not', 'text'], 'Version': 3}
     entries = [_DistributionLoose(metadata)]
     packages = _panel_with(monkeypatch, entries).get_data()['packages']

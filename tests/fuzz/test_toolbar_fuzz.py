@@ -23,7 +23,7 @@ from tests.fuzz.strategies import FLOATS_ANY, TEXTS_HOSTILE, TOOLBAR_PATHS, json
 from tests.simulation.oracle import server_timing_entries
 from tests.testapp import panels as answering
 from tests.testapp.views import PAGE_DOCUMENT
-from tests.toolbar import shell_text
+from tests.toolbar import PANEL_IDS_DEFAULT, shell_text
 
 
 pytestmark = [pytest.mark.fuzz, pytest.mark.django_db]
@@ -39,6 +39,7 @@ HEADER_NAMES = (
 )
 
 METHODS = ('DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT')
+PANEL_IDS_WITH_ANSWERING = (*PANEL_IDS_DEFAULT, 'answering')
 PANELS_WITH_ANSWERING = (*DEFAULT_PANELS, 'tests.testapp.panels.AnsweringPanel')
 
 ANSWERS = st.recursive(
@@ -70,6 +71,8 @@ METRICS_VALID = st.builds(
 METRICS = st.one_of(METRICS_SHAPED, METRICS_VALID)
 TIMINGS = st.one_of(ANSWERS, st.lists(st.one_of(METRICS, ANSWERS), max_size=3))
 ACTION_ANSWERS = st.one_of(ANSWERS, st.builds(HttpResponse, TEXTS_HOSTILE))
+ANSWER_TYPES = frozenset({bool, bytes, dict, float, int, list, object, str, type(None)})
+ACTION_ANSWER_TYPES = ANSWER_TYPES | {HttpResponse}
 
 STEP_VALUES = st.recursive(
     st.one_of(st.none(), st.booleans(), st.integers(), TEXTS_HOSTILE),
@@ -82,6 +85,8 @@ STEP_VALUES = st.recursive(
 
 
 def _ajax_expected(headers: dict[str, str]) -> bool:
+    assert set(headers) <= set(HEADER_NAMES)
+
     if headers.get('X-Requested-With') == 'XMLHttpRequest':
         return True
 
@@ -107,6 +112,8 @@ def _toolbar_answer_valid(response: HttpResponse) -> None:
 @example(path='static/\x00.js')
 @example(path='panels/templates/action/value/')
 def test_any_toolbar_path_is_answered_without_failing(path: str) -> None:
+    assert isinstance(path, str)
+
     client = Client(raise_request_exception=True)
     response = client.get(KALEIDOSCOPE_URL_PREFIX + quote(path, safe='/'))
 
@@ -121,6 +128,9 @@ def test_any_toolbar_path_is_answered_without_failing(path: str) -> None:
 @example(path='[' * 3000 + ']' * 3000, template='0')
 @example(path='[{"kind": "attr", "name": "__class__"}]', template='0')
 def test_template_value_lookups_are_answered_without_failing(path: str, template: str) -> None:
+    assert isinstance(path, str)
+    assert isinstance(template, str)
+
     client = Client(raise_request_exception=True)
 
     client.get('/work/?templates=2&token=fuzzed')
@@ -144,6 +154,10 @@ def test_any_request_reaches_the_host_page_with_at_most_the_shell_added(
     query: str,
     method: str,
 ) -> None:
+    assert set(headers) <= set(HEADER_NAMES)
+    assert isinstance(query, str)
+    assert method in METHODS
+
     client = Client(raise_request_exception=True)
     response = client.generic(method, f'/plain/?{quote(query)}', headers=headers)
     content = response.content.decode()
@@ -179,6 +193,9 @@ def test_any_request_reaches_the_host_page_with_at_most_the_shell_added(
     content_type='multipart/form-data; boundary=x',
 )
 def test_any_body_reaches_a_view_that_reads_it(body: bytes, content_type: str) -> None:
+    assert isinstance(body, bytes)
+    assert isinstance(content_type, str)
+
     client = Client(raise_request_exception=True)
     response = client.post('/body/', body, content_type=content_type)
 
@@ -207,6 +224,11 @@ def test_a_panel_answering_anything_never_breaks_the_page_or_the_toolbar(
     timing: object,
     action: object,
 ) -> None:
+    assert type(data) in ANSWER_TYPES
+    assert type(summary) in ANSWER_TYPES
+    assert type(timing) in ANSWER_TYPES
+    assert type(action) in ACTION_ANSWER_TYPES
+
     answering.answers.update(action=action, data=data, summary=summary, timing=timing)
 
     with override_settings(KALEIDOSCOPE_PANELS=PANELS_WITH_ANSWERING):
@@ -218,10 +240,11 @@ def test_a_panel_answering_anything_never_breaks_the_page_or_the_toolbar(
 
     answering.answers.clear()
     panels = json_strict_load(listed.content)['panels']
+    shell = shell_text(PANEL_IDS_WITH_ANSWERING)
     timing_header = page.get(HEADER_SERVER_TIMING, '')
 
     assert page.status_code == 200
-    assert page.content.decode() == PAGE_DOCUMENT.replace('</body>', shell_text() + '</body>')
+    assert page.content.decode() == PAGE_DOCUMENT.replace('</body>', shell + '</body>')
     assert server_timing_entries(timing_header) or timing_header == ''
     assert listed.status_code == 200
     assert [panel['id'] for panel in panels][-1] == 'answering'

@@ -87,6 +87,7 @@ def _receiver_function(sender: object, **kwargs: object) -> None:
 
 
 def _receiver_relaying(sender: object, **kwargs: object) -> None:
+    assert isinstance(sender, type)
     _ = kwargs
 
     unshelved.send(sender=sender)
@@ -108,6 +109,8 @@ def _record_broken(log: object, **keywords: object) -> None:
 
 
 def _receivers_of(name: str) -> list[dict]:
+    assert name.isidentifier()
+
     signals = SignalsPanel().get_data()['signals']
 
     return next(signal['receivers'] for signal in signals if signal['name'] == name)
@@ -119,6 +122,8 @@ def _sends_collected(
     *,
     is_ajax: bool = False,
 ) -> None:
+    assert isinstance(panel, SignalsPanel)
+
     request = RequestFactory().get('/')
     context = KaleidoscopeContext(is_ajax=is_ajax)
 
@@ -132,12 +137,16 @@ def _sends_collected(
 
 
 def _sends_of(panel: SignalsPanel) -> list[dict]:
+    assert isinstance(panel, SignalsPanel)
+
     return panel.get_data()['sends']
 
 
 def _wrapped(target: Callable[..., None]) -> Callable[..., None]:
     @functools.wraps(target)
     def wrapper(sender: object, **kwargs: object) -> None:
+        assert isinstance(sender, type)
+
         target(sender, **kwargs)
 
     return wrapper
@@ -234,6 +243,8 @@ def test_signals_summary_counts_the_sends_of_the_last_page() -> None:
 
 
 def test_signals_skip_a_builtin_path_that_names_no_signal(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     builtin = {
         'django.conf.settings': 'not_a_signal',
         'django.core.signals.request_started': 'request_started',
@@ -261,6 +272,10 @@ def test_signals_refuse_a_path_that_is_no_text_or_empty(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert isinstance(path, int | str)
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         _signal_described(shelved, path)  # ty:ignore[invalid-argument-type]
 
@@ -404,6 +419,8 @@ def test_ajax_sends_join_the_page_and_a_page_starts_over() -> None:
 def test_sends_past_the_per_request_maximum_are_not_recorded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(signals_panel, 'SIGNAL_SENDS_MAX', 2)
 
     panel = SignalsPanel()
@@ -416,6 +433,8 @@ def test_sends_past_the_per_request_maximum_are_not_recorded(
 def test_a_new_kind_of_send_past_the_group_maximum_is_not_recorded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(signals_panel, 'SEND_GROUPS_MAX', 1)
 
     panel = SignalsPanel()
@@ -449,6 +468,8 @@ def test_install_wraps_each_send_method_once_and_uninstall_restores_them() -> No
 
 
 def test_install_skips_a_send_method_this_django_lacks(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.delattr(django.dispatch.Signal, 'send_robust')
 
     SignalsPanel().install()
@@ -469,9 +490,13 @@ def test_a_send_that_cannot_be_recorded_is_logged_and_still_delivered(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     senders: list[object] = []
 
     def receiver(sender: object, **kwargs: object) -> None:
+        assert isinstance(sender, type)
         _ = kwargs
 
         senders.append(sender)
@@ -493,6 +518,9 @@ def test_an_async_send_that_cannot_be_recorded_is_logged_and_still_delivered(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     async def send_awaited() -> list:
         return await shelved.asend(sender=Author)
 
@@ -538,6 +566,9 @@ def test_a_signal_found_in_several_modules_is_named_by_the_module_that_defines_i
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert tmp_path.is_dir()
+
     source = tmp_path / 'zz_defining.py'
     source.write_text('relayed = Signal()\n', encoding='utf-8')
 
@@ -565,6 +596,8 @@ def test_a_signal_no_module_visibly_defines_is_named_by_its_likeliest_path() -> 
 def test_signal_discovery_skips_entries_that_are_no_readable_module(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setitem(sys.modules, 'kaleidoscope_not_a_module', object())
     monkeypatch.setitem(sys.modules, 'kaleidoscope_closed', _ModuleClosed('kaleidoscope_closed'))
 
@@ -574,6 +607,8 @@ def test_signal_discovery_skips_entries_that_are_no_readable_module(
 
 
 def test_signal_discovery_stops_at_the_attribute_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(signals_panel, 'SIGNAL_ATTRIBUTES_MAX', 0)
 
     assert _signal_candidates() == {}
@@ -598,6 +633,8 @@ def test_a_send_from_work_that_outlived_its_response_is_not_recorded() -> None:
 def test_signals_panel_keeps_its_sends_when_no_collector_opened(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = SignalsPanel()
 
     _sends_collected(panel, lambda: shelved.send(sender=Author))
@@ -607,6 +644,8 @@ def test_signals_panel_keeps_its_sends_when_no_collector_opened(
 
 
 def test_signals_panel_refuses_a_context_that_is_not_one(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = SignalsPanel()
     request = request_factory.get('/')
 
@@ -618,6 +657,8 @@ def test_signals_panel_refuses_a_context_that_is_not_one(request_factory: Reques
 def test_signals_panel_records_the_exception_signal_of_a_failing_page(
     toolbar_client: Client,
 ) -> None:
+    assert toolbar_client.raise_request_exception is False
+
     toolbar_client.get('/work/?fail=1')
 
     names = [send['name'] for send in panel_data(toolbar_client, 'signals')['sends']]

@@ -5,12 +5,22 @@ from typing import TYPE_CHECKING
 from django.http import HttpResponse
 from pyinstrument import Profiler
 
+from django_kaleidoscope.assertion import assert_that
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
 
+
+HTML_CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; "
+    'font-src https://fonts.gstatic.com; '
+    "frame-ancestors 'self'; "
+    'img-src data:; '
+    "script-src 'unsafe-inline'; "
+    "style-src 'unsafe-inline' https://fonts.googleapis.com"
+)
 
 HTML_EMPTY = (
     '<html><body><p>No profile captured yet. '
@@ -19,6 +29,8 @@ HTML_EMPTY = (
 
 
 def _profile_html(profiler: Profiler, duration_ms: float) -> str:
+    assert_that(hasattr(profiler, 'output_html'), 'the profiler cannot render html')
+
     if duration_ms < 0:
         message = f'duration_ms must not be negative: {duration_ms}'
         raise ValueError(message)
@@ -39,6 +51,8 @@ def _profile_html(profiler: Profiler, duration_ms: float) -> str:
 
 
 def _profile_text(profiler: Profiler, duration_ms: float) -> str:
+    assert_that(hasattr(profiler, 'output_text'), 'the profiler cannot render text')
+
     if duration_ms < 0:
         message = f'duration_ms must not be negative: {duration_ms}'
         raise ValueError(message)
@@ -90,6 +104,7 @@ class ProfilingPanel(Panel, RequestHook, ResponseHook):
 
         html = self._data.get('html') or HTML_EMPTY
         response = HttpResponse(html, content_type='text/html')
+        response['Content-Security-Policy'] = HTML_CONTENT_SECURITY_POLICY
         response['X-Frame-Options'] = 'SAMEORIGIN'
 
         return response

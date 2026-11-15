@@ -163,6 +163,8 @@ VALUES_NESTED = st.recursive(
     max_leaves=12,
 )
 
+VALUES_NESTED_TYPES = (bytes, dict, float, frozenset, int, list, str, tuple, type(None))
+
 HTML_DOCUMENTS = st.lists(
     st.one_of(st.sampled_from(HTML_FRAGMENTS), st.text(alphabet=TEXT_CHARACTERS, max_size=12)),
     max_size=25,
@@ -190,7 +192,11 @@ TOOLBAR_PATHS = st.one_of(
 
 
 def json_strict_load(text: str | bytes) -> object:
+    assert isinstance(text, str | bytes)
+
     def constant_refused(name: str) -> float:
+        assert name in ('-Infinity', 'Infinity', 'NaN')
+
         message = f'JSON carries the non-standard constant {name}'
         raise ValueError(message)
 
@@ -198,6 +204,8 @@ def json_strict_load(text: str | bytes) -> object:
 
 
 def json_strict_valid(value: object) -> bool:
+    assert isinstance(value, dict | float | int | list | str | None)
+
     if isinstance(value, float):
         return math.isfinite(value)
 

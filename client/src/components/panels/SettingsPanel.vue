@@ -133,19 +133,19 @@ function expanded_toggle(key: string) {
                         <tr
                             v-for="entry in settings_sorted"
                             :key="entry.key"
-                            class="hover:bg-white/2"
+                            class="hover:bg-ks-hover"
                             :class="entry.expandable ? 'cursor-pointer' : ''"
                             @click="entry.expandable ? expanded_toggle(entry.key) : undefined"
                         >
-                            <td class="w-48 sm:w-72 px-2 py-1.5 text-[13px] font-semibold border-t border-white/4 align-top">{{ entry.key }}</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4">
+                            <td class="w-48 sm:w-72 px-2 py-1.5 text-[13px] font-semibold border-t border-ks-row align-top">{{ entry.key }}</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row">
                                 <div v-if="!expanded[entry.key]" class="flex items-center gap-2 overflow-hidden">
-                                    <ChevronRight v-if="entry.expandable" :size="12" class="opacity-30 shrink-0" />
-                                    <span class="overflow-hidden text-ellipsis whitespace-nowrap" :class="entry.preview === '********' ? 'opacity-30' : ''">{{ entry.preview }}</span>
+                                    <ChevronRight v-if="entry.expandable" :size="12" class="text-ks-faint shrink-0" />
+                                    <span class="overflow-hidden text-ellipsis whitespace-nowrap" :class="entry.preview === '********' ? 'text-ks-faint' : ''">{{ entry.preview }}</span>
                                 </div>
                                 <div v-else>
                                     <div class="flex items-start gap-2">
-                                        <ChevronRight :size="12" class="opacity-30 shrink-0 mt-0.5 rotate-90" />
+                                        <ChevronRight :size="12" class="text-ks-faint shrink-0 mt-0.5 rotate-90" />
                                         <pre class="whitespace-pre-wrap break-all text-[12px] leading-relaxed flex-1">{{ entry.value_full }}</pre>
                                         <CopyButton :value="entry.key + '=' + entry.value_full" :size="11" />
                                     </div>

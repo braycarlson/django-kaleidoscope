@@ -5,7 +5,8 @@ import pytest
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBase
+from django.test import Client, RequestFactory
 
 from django_kaleidoscope import router
 from django_kaleidoscope.panels.timer import TimerPanel
@@ -25,8 +26,6 @@ from tests.toolbar import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from django.test import Client, RequestFactory
-
 
 class _StaticPathFailing:
     def resolve(self) -> Path:
@@ -42,6 +41,8 @@ class _StaticDirectoryFailing:
 
 
 def test_panel_list_names_every_default_panel_in_order(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panels = panels_listed(toolbar_client)
 
     assert tuple(panel['id'] for panel in panels) == PANEL_IDS_DEFAULT
@@ -56,6 +57,9 @@ def test_panel_list_names_every_default_panel_in_order(toolbar_client: Client) -
 @pytest.mark.django_db
 @pytest.mark.parametrize('panel_id', PANEL_IDS_DEFAULT)
 def test_every_panel_answers_its_data_as_json(toolbar_client: Client, panel_id: str) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert panel_id in PANEL_IDS_DEFAULT
+
     toolbar_client.get('/work/?queries=2&templates=1&cache=set:alpha')
 
     assert isinstance(panel_data(toolbar_client, panel_id), dict)
@@ -63,6 +67,9 @@ def test_every_panel_answers_its_data_as_json(toolbar_client: Client, panel_id: 
 
 @pytest.mark.parametrize('site', ['cross-site', 'same-site'])
 def test_a_foreign_site_cannot_drive_the_toolbar(toolbar_client: Client, site: str) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert site.endswith('-site')
+
     url = f'{KALEIDOSCOPE_URL_PREFIX}panels/profiling/enable/'
     response = toolbar_client.get(url, headers={'Sec-Fetch-Site': site})
 
@@ -75,6 +82,9 @@ def test_a_foreign_site_cannot_drive_the_toolbar(toolbar_client: Client, site: s
 
 @pytest.mark.parametrize('site', ['none', 'same-origin'])
 def test_the_page_and_the_address_bar_drive_the_toolbar(toolbar_client: Client, site: str) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert not site.endswith('-site')
+
     url = f'{KALEIDOSCOPE_URL_PREFIX}panels/cache/disable/'
     response = toolbar_client.get(url, headers={'Sec-Fetch-Site': site})
 
@@ -82,6 +92,8 @@ def test_the_page_and_the_address_bar_drive_the_toolbar(toolbar_client: Client, 
 
 
 def test_disabling_and_enabling_a_panel_is_reflected_in_the_list(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = panel_toggle(toolbar_client, 'cache', enabled=False)
 
     assert json_read(response) == {'enabled': False}
@@ -102,6 +114,8 @@ def test_disabling_and_enabling_a_panel_is_reflected_in_the_list(toolbar_client:
 def test_enabling_an_isolated_panel_disables_the_other_isolated_panels(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'memory', enabled=True)
     panel_toggle(toolbar_client, 'profiling', enabled=True)
 
@@ -133,6 +147,9 @@ def test_enabling_an_isolated_panel_disables_the_other_isolated_panels(
     ],
 )
 def test_unknown_toolbar_paths_answer_not_found(toolbar_client: Client, path: str) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert not path.startswith('/')
+
     response = toolbar_client.get(f'{KALEIDOSCOPE_URL_PREFIX}{path}')
 
     assert response.status_code == 404
@@ -147,6 +164,9 @@ def test_static_assets_are_served_with_their_content_type(
     filename: str,
     content_type: str,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert filename.startswith('kaleidoscope.')
+
     response = toolbar_client.get(f'{KALEIDOSCOPE_URL_PREFIX}static/{filename}')
 
     assert response.status_code == 200
@@ -155,6 +175,8 @@ def test_static_assets_are_served_with_their_content_type(
 
 
 def test_static_assets_are_revalidated_instead_of_downloaded_again(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     path = f'{KALEIDOSCOPE_URL_PREFIX}static/kaleidoscope.js'
     response = toolbar_client.get(path)
 
@@ -184,6 +206,10 @@ def test_a_panel_whose_data_raises_answers_a_json_error(
     toolbar_client: Client,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     def broken(self: TimerPanel) -> dict:
         _ = self
         message = 'data is broken'
@@ -203,6 +229,9 @@ def test_a_panel_whose_summary_raises_still_appears_in_the_list(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     def broken(self: TimerPanel) -> str:
         _ = self
         message = 'summary is broken'
@@ -222,7 +251,12 @@ def test_a_panel_whose_action_raises_answers_a_json_error(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     def broken(self: TimerPanel, action: str, request: object) -> None:
+        assert len(action) > 0
+
         _ = self
         _ = request
         message = f'{action} is broken'
@@ -239,6 +273,8 @@ def test_a_panel_whose_action_raises_answers_a_json_error(
 
 @pytest.mark.django_db
 def test_queries_actions_clear_and_toggle_tracking(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?queries=1')
 
     assert json_read(panel_action(toolbar_client, 'queries', 'clear')) == {'success': True}
@@ -278,6 +314,11 @@ def test_a_panel_whose_summary_is_not_text_lists_an_empty_summary(
     summary: object,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+    assert not isinstance(summary, str)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     def malformed(self: TimerPanel) -> object:
         _ = self
 
@@ -298,6 +339,10 @@ def test_a_panel_whose_action_answers_no_response_answers_a_json_error(
     toolbar_client: Client,
     answer: object,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+    assert not isinstance(answer, HttpResponseBase | None)
+
     def malformed(self: TimerPanel, action: str, request: object) -> object:
         _ = self
         _ = action
@@ -317,7 +362,12 @@ def test_a_panel_whose_action_answers_a_response_passes_it_through(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     def answered(self: TimerPanel, action: str, request: object) -> HttpResponse:
+        assert len(action) > 0
+
         _ = self
         _ = request
 
@@ -338,6 +388,8 @@ def test_a_panel_without_actions_answers_not_found(toolbar_client: Client) -> No
 def test_a_static_name_too_long_for_the_filesystem_answers_not_found(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     name = 'a' * 5_000
     response = toolbar_client.get(f'{KALEIDOSCOPE_URL_PREFIX}static/{name}.js')
 
@@ -345,6 +397,8 @@ def test_a_static_name_too_long_for_the_filesystem_answers_not_found(
 
 
 def test_a_toolbar_request_never_saves_the_session(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     request = request_factory.get(f'{KALEIDOSCOPE_URL_PREFIX}panels/')
     request.session = SimpleNamespace(modified=True)
     registry = PanelRegistry([TimerPanel()])
@@ -359,6 +413,10 @@ def test_a_static_link_that_leaves_the_static_directory_answers_not_found(
     tmp_path: Path,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert tmp_path.is_dir()
+    assert isinstance(toolbar_client, Client)
+
     directory = tmp_path / 'static'
     link = directory / 'link.js'
     outside = tmp_path / 'outside.js'
@@ -379,6 +437,10 @@ def test_a_static_link_that_loops_answers_not_found(
     tmp_path: Path,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert tmp_path.is_dir()
+    assert isinstance(toolbar_client, Client)
+
     directory = tmp_path / 'static'
     link = directory / 'loop.js'
 
@@ -396,6 +458,9 @@ def test_a_static_path_the_filesystem_cannot_resolve_answers_not_found(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     directory = _StaticDirectoryFailing()
 
     monkeypatch.setattr(router, 'STATIC_DIR', directory)
@@ -411,6 +476,8 @@ def test_a_router_refuses_something_that_is_not_a_registry() -> None:
 
 
 def test_dispatch_refuses_arguments_of_the_wrong_kind(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     router_instance = Router(PanelRegistry([TimerPanel()]))
     request = request_factory.get(f'{KALEIDOSCOPE_URL_PREFIX}panels/')
 
@@ -422,6 +489,8 @@ def test_dispatch_refuses_arguments_of_the_wrong_kind(request_factory: RequestFa
 
 
 def test_dispatch_refuses_a_path_outside_the_toolbar(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     router_instance = Router(PanelRegistry([TimerPanel()]))
     request = request_factory.get('/elsewhere/')
 

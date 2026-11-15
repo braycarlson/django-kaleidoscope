@@ -57,12 +57,16 @@ class Work:
 
 class Toolbar:
     def __init__(self, plans: dict[str, Work]) -> None:
+        assert len(plans) > 0
+
         view = _view_build(plans)
         self.factory = RequestFactory()
         self.middleware = KaleidoscopeMiddleware(view)
         self.plans = plans
 
     def _panel_read(self, panel_id: str) -> dict:
+        assert len(panel_id) > 0
+
         request = self.factory.get(f'{KALEIDOSCOPE_URL_PREFIX}panels/{panel_id}/data/')
         response = self.middleware(request)
 
@@ -71,6 +75,8 @@ class Toolbar:
         return json.loads(response.content)
 
     def request_run(self, work: Work) -> None:
+        assert isinstance(work, Work)
+
         headers = HEADERS_AJAX if work.ajax else HEADERS_PAGE
         response = self.middleware(self.factory.get(f'/stress/{work.token}/', **headers))
         server_timing = response.get('Server-Timing', '')
@@ -86,6 +92,8 @@ class Toolbar:
         self._templates_check(self._panel_read('templates'))
 
     def _cache_check(self, calls: list[dict]) -> None:
+        assert isinstance(calls, list)
+
         tokens = [TOKEN.search(call['args']).group(0) for call in calls]
         pages = {token for token in tokens if not self.plans[token].ajax}
 
@@ -95,6 +103,8 @@ class Toolbar:
             assert tokens.count(token) == self.plans[token].cache_calls
 
     def _queries_check(self, records: list[dict]) -> None:
+        assert isinstance(records, list)
+
         for record in records:
             work = self.plans[record['path'].strip('/').split('/')[-1]]
 
@@ -103,6 +113,8 @@ class Toolbar:
             assert all(work.token in query['sql'] for query in record['queries'])
 
     def _templates_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         names = {template['name'] for template in data.get('templates', [])}
 
         assert len(names) <= 1
@@ -113,6 +125,8 @@ class Toolbar:
 
 
 def _plans_build(rng: random.Random) -> dict[str, Work]:
+    assert isinstance(rng, random.Random)
+
     plans = {}
 
     for worker in range(WORKERS):
@@ -131,11 +145,15 @@ def _plans_build(rng: random.Random) -> dict[str, Work]:
 
 
 def _query_run(token: str) -> None:
+    assert TOKEN.fullmatch(token) is not None
+
     with connection.cursor() as cursor:
         cursor.execute('SELECT %s', [token])
 
 
 def _view_async_build(plans: dict[str, Work]) -> Callable[[HttpRequest], Awaitable[HttpResponse]]:
+    assert len(plans) > 0
+
     async def view(request: HttpRequest) -> HttpResponse:
         work = plans[request.path.strip('/').split('/')[-1]]
 
@@ -159,11 +177,15 @@ def _view_async_build(plans: dict[str, Work]) -> Callable[[HttpRequest], Awaitab
 
 
 async def _asgi_requests_run(plans: dict[str, Work]) -> list[dict]:
+    assert len(plans) > 0
+
     view = _view_async_build(plans)
     middleware = KaleidoscopeMiddleware(view)
     factory = AsyncRequestFactory()
 
     async def request_run(work: Work) -> None:
+        assert isinstance(work, Work)
+
         accept = 'application/json' if work.ajax else 'text/html'
         request = factory.get(f'/stress/{work.token}/', headers={'Accept': accept})
         response = await middleware(request)
@@ -180,6 +202,8 @@ async def _asgi_requests_run(plans: dict[str, Work]) -> list[dict]:
 
 
 def _view_build(plans: dict[str, Work]) -> Callable[[HttpRequest], HttpResponse]:
+    assert len(plans) > 0
+
     def view(request: HttpRequest) -> HttpResponse:
         work = plans[request.path.strip('/').split('/')[-1]]
 
@@ -205,6 +229,9 @@ def _view_build(plans: dict[str, Work]) -> Callable[[HttpRequest], HttpResponse]
 
 
 def _snapshots_checked(toolbar: Toolbar, finished: threading.Event) -> int:
+    assert isinstance(toolbar, Toolbar)
+    assert isinstance(finished, threading.Event)
+
     for rounds in range(READER_ROUNDS_MAX):
         if finished.is_set():
             return rounds
@@ -236,6 +263,8 @@ def switching_fast() -> Iterator[None]:
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.usefixtures('switching_fast')
 def test_concurrent_requests_never_mix_their_records(caplog: pytest.LogCaptureFixture) -> None:
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     caplog.set_level(logging.ERROR)
 
     rng = random.Random(SEED)
@@ -245,6 +274,9 @@ def test_concurrent_requests_never_mix_their_records(caplog: pytest.LogCaptureFi
     finished = threading.Event()
 
     def worker(index: int) -> None:
+        assert index >= 0
+        assert index < WORKERS
+
         barrier.wait()
 
         try:

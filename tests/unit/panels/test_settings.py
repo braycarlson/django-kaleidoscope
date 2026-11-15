@@ -112,6 +112,8 @@ def test_settings_summary_counts_the_settings_shown() -> None:
 
 @pytest.mark.parametrize('name', SECRET_NAMES_HIDDEN_BY_DJANGO)
 def test_settings_hide_every_name_the_django_error_page_hides(name: str) -> None:
+    assert name.isupper()
+
     hidden_by_django = SafeExceptionReporterFilter().cleanse_setting(name, CANARY)
     overrides = {name: CANARY}
 
@@ -134,6 +136,8 @@ def test_settings_mask_a_value_too_deeply_nested_to_cleanse() -> None:
 
 
 def test_settings_skip_a_name_that_cannot_be_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     def setting_keys() -> list[str]:
         return ['DEBUG', 'NO_SUCH_SETTING_ANYWHERE']
 
@@ -154,6 +158,10 @@ def test_settings_refuse_to_read_a_name_that_is_no_setting(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert not str(name).isupper()
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         _setting_read(name)  # ty:ignore[invalid-argument-type]
 

@@ -1,4 +1,5 @@
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { assert, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { AssertionError } from '../../src/assert';
 import { use_interceptors } from '../../src/composables/use_interceptors';
 import { json_response } from '../support/fetch';
 
@@ -24,6 +25,8 @@ function stubs_install(fetch_failing: boolean): Stubs {
     const open_calls: unknown[][] = [];
 
     function fetch_stub(...args: unknown[]): Promise<Response> {
+        assert(args.length > 0, 'the fetch names no resource');
+
         fetch_calls.push(args);
 
         if (fetch_failing) {
@@ -34,6 +37,8 @@ function stubs_install(fetch_failing: boolean): Stubs {
     }
 
     function open_stub(...args: unknown[]) {
+        assert(args.length >= 2, 'the open call lacks a method and a URL');
+
         open_calls.push(args);
     }
 
@@ -55,6 +60,8 @@ function interceptors_install(activity: () => void, fetch_failing: boolean): Stu
 }
 
 function request_sent(url: string): XMLHttpRequest {
+    assert(url.length > 0, 'the URL is empty');
+
     const request = new XMLHttpRequest();
 
     request.open('GET', url);
@@ -99,6 +106,8 @@ describe('use_interceptors over XHR', function() {
         'http://localhost:3000/__kaleidoscope__/panels/queries/data/',
         '//localhost:3000/__kaleidoscope__/static/kaleidoscope.js',
     ])('ignores the toolbar requesting itself by XHR: %s', function(url) {
+        assert(url.includes('__kaleidoscope__'), 'the URL is not a toolbar URL');
+
         const activity = vi.fn();
 
         interceptors_install(activity, false);
@@ -115,6 +124,14 @@ describe('use_interceptors over XHR', function() {
         request.open('GET', '/api/');
 
         expect(open_calls).toEqual([['POST', '/api/', false], ['GET', '/api/']]);
+    });
+
+    it('refuses an open call without a method and a URL, as XHR itself does', function() {
+        interceptors_install(vi.fn(), false);
+
+        const open = XMLHttpRequest.prototype.open.bind(new XMLHttpRequest());
+
+        expect(function() { Reflect.apply(open, undefined, ['GET']); }).toThrow(AssertionError);
     });
 });
 
@@ -136,6 +153,9 @@ describe('use_interceptors over fetch', function() {
         ['a toolbar URL object', new URL('http://localhost:3000/__kaleidoscope__/panels/')],
         ['a toolbar request object', new Request('http://localhost:3000/__kaleidoscope__/panels/')],
     ])('ignores the toolbar requesting itself by fetch with %s', async function(_name, input) {
+        assert(_name.length > 0, 'the case is unnamed');
+        assert(input !== '', 'the request names no URL');
+
         const activity = vi.fn();
 
         interceptors_install(activity, false);
@@ -175,6 +195,31 @@ describe('use_interceptors over fetch', function() {
 
         expect(window.fetch).toBe(fetch_before);
         expect(XMLHttpRequest.prototype.open).toBe(open_before);
+    });
+});
+
+describe('use_interceptors over other fetch inputs', function() {
+    it('reads any other input by its string form, as fetch does', async function() {
+        const activity = vi.fn();
+
+        function toolbar_text(): string {
+            return '/__kaleidoscope__/panels/';
+        }
+
+        interceptors_install(activity, false);
+        await window.fetch({ toString: toolbar_text } as unknown as string);
+
+        expect(activity).not.toHaveBeenCalled();
+    });
+
+    it('forwards a null input to fetch rather than throwing', async function() {
+        const activity = vi.fn();
+        const { fetch_calls } = interceptors_install(activity, false);
+
+        await window.fetch(null as unknown as string);
+
+        expect(fetch_calls).toEqual([[null, undefined]]);
+        expect(activity).toHaveBeenCalledTimes(1);
     });
 });
 

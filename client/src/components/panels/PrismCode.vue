@@ -61,7 +61,7 @@ const nodes = computed(function(): (VNode | string)[] {
 const Highlighted = computed(function() {
     if (props.block) {
         return h('pre', {
-            class: 'ks-code-block font-mono text-[12px] leading-5 whitespace-pre overflow-x-auto p-3 rounded-sm border border-ks-section bg-ks-code',
+            class: 'ks-code-block font-mono text-[12px] leading-5 whitespace-pre overflow-x-auto p-3 rounded-sm border border-ks-line bg-ks-raised',
         }, [h('code', {}, nodes.value)]);
     }
 

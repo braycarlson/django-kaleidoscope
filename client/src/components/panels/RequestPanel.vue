@@ -134,21 +134,21 @@ function user_rows(user: UserData): [string, unknown][] {
             <div class="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
                 <table class="w-full border-collapse min-w-[300px]">
                     <tbody>
-                        <tr class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">Function</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ data.view.func }}</td>
+                        <tr class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">Function</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ data.view.func }}</td>
                         </tr>
-                        <tr v-if="data.view.url_name" class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">URL Name</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ data.view.url_name }}</td>
+                        <tr v-if="data.view.url_name" class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">URL Name</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ data.view.url_name }}</td>
                         </tr>
-                        <tr v-if="data.view.args && data.view.args.length" class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">Args</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ value_format(data.view.args) }}</td>
+                        <tr v-if="data.view.args && data.view.args.length" class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">Args</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ value_format(data.view.args) }}</td>
                         </tr>
-                        <tr v-if="data.view.kwargs && Object.keys(data.view.kwargs).length" class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">Kwargs</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ value_format(data.view.kwargs) }}</td>
+                        <tr v-if="data.view.kwargs && Object.keys(data.view.kwargs).length" class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">Kwargs</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ value_format(data.view.kwargs) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -163,9 +163,9 @@ function user_rows(user: UserData): [string, unknown][] {
             <div class="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
                 <table class="w-full border-collapse min-w-[300px]">
                     <tbody>
-                        <tr v-for="[label, value] in user_rows(data.user)" :key="label" class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">{{ label }}</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ value_format(value) }}</td>
+                        <tr v-for="[label, value] in user_rows(data.user)" :key="label" class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">{{ label }}</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ value_format(value) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -182,23 +182,23 @@ function user_rows(user: UserData): [string, unknown][] {
                 <table class="w-full border-collapse min-w-[300px]">
                     <thead>
                         <tr>
-                            <th class="px-2 py-1.5 text-left text-[11px] font-semibold opacity-40">Permission</th>
-                            <th class="px-2 py-1.5 text-left text-[11px] font-semibold opacity-40 hidden sm:table-cell">Object</th>
-                            <th class="w-36 px-2 py-1.5 text-left text-[11px] font-semibold opacity-40">Result</th>
-                            <th class="w-16 px-2 py-1.5 text-left text-[11px] font-semibold opacity-40">Count</th>
+                            <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted">Permission</th>
+                            <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted hidden sm:table-cell">Object</th>
+                            <th class="w-36 px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted">Result</th>
+                            <th class="w-16 px-2 py-1.5 text-left text-[11px] font-semibold text-ks-muted">Count</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="(check, i) in permissions" :key="i" data-ks="permission-check" class="hover:bg-white/2">
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">
+                        <tr v-for="(check, i) in permissions" :key="i" data-ks="permission-check" class="hover:bg-ks-hover">
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">
                                 {{ check.name }}
-                                <span v-if="check.kind === 'module'" class="ml-1 opacity-40 text-[11px]">(module)</span>
+                                <span v-if="check.kind === 'module'" class="ml-1 text-ks-muted text-[11px]">(module)</span>
                             </td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono opacity-60 border-t border-white/4 break-all hidden sm:table-cell">{{ check.target }}</td>
-                            <td class="w-36 px-2 py-1.5 text-[13px] border-t border-white/4">
-                                <span :class="check.result ? 'text-green-500' : 'text-red-500'">{{ check.result ? 'Granted' : 'Denied' }}</span> <span v-if="check.superuser" class="opacity-50 text-[11px]">as superuser</span>
+                            <td class="px-2 py-1.5 text-[13px] font-mono text-ks-soft border-t border-ks-row break-all hidden sm:table-cell">{{ check.target }}</td>
+                            <td class="w-36 px-2 py-1.5 text-[13px] border-t border-ks-row">
+                                <span :class="check.result ? 'text-ks-success' : 'text-ks-danger'">{{ check.result ? 'Granted' : 'Denied' }}</span> <span v-if="check.superuser" class="text-ks-muted text-[11px]">as superuser</span>
                             </td>
-                            <td class="w-16 px-2 py-1.5 text-[13px] border-t border-white/4">{{ check.count }}</td>
+                            <td class="w-16 px-2 py-1.5 text-[13px] border-t border-ks-row">{{ check.count }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -214,13 +214,13 @@ function user_rows(user: UserData): [string, unknown][] {
             <div class="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
                 <table class="w-full border-collapse min-w-[300px]">
                     <tbody>
-                        <tr v-for="[label, value] in session_rows(data.session)" :key="label" class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">{{ label }}</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ value_format(value) }}</td>
+                        <tr v-for="[label, value] in session_rows(data.session)" :key="label" class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">{{ label }}</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ value_format(value) }}</td>
                         </tr>
-                        <tr v-for="(value, key) in data.session.items" :key="'item-' + key" data-ks="session-item" class="hover:bg-white/2">
-                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] border-t border-white/4 align-top font-semibold whitespace-nowrap">{{ key }}</td>
-                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ value_format(value) }}</td>
+                        <tr v-for="(value, key) in data.session.items" :key="'item-' + key" data-ks="session-item" class="hover:bg-ks-hover">
+                            <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] border-t border-ks-row align-top font-semibold whitespace-nowrap">{{ key }}</td>
+                            <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ value_format(value) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -246,9 +246,9 @@ function user_rows(user: UserData): [string, unknown][] {
                 <div class="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
                     <table class="w-full border-collapse min-w-[300px]">
                         <tbody>
-                            <tr v-for="(value, key) in section.data" :key="key" class="hover:bg-white/2">
-                                <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] opacity-50 border-t border-white/4 align-top font-semibold whitespace-nowrap">{{ key }}</td>
-                                <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ value }}</td>
+                            <tr v-for="(value, key) in section.data" :key="key" class="hover:bg-ks-hover">
+                                <td class="w-32 sm:w-48 px-2 py-1.5 text-[13px] text-ks-muted border-t border-ks-row align-top font-semibold whitespace-nowrap">{{ key }}</td>
+                                <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ value }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -256,6 +256,6 @@ function user_rows(user: UserData): [string, unknown][] {
             </CollapsibleSection>
         </template>
 
-        <div v-if="!data.view && !count_entries(data.headers)" class="py-10 text-center opacity-30 italic">No request captured</div>
+        <div v-if="!data.view && !count_entries(data.headers)" class="py-10 text-center text-ks-muted italic">No request captured</div>
     </div>
 </template>

@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 from django_kaleidoscope.panels.timer import TimerPanel
 from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
+from tests.e2e.conftest import ToolbarPage
 from tests.toolbar import PANEL_IDS_DEFAULT, PANEL_IDS_ISOLATED
 
 if TYPE_CHECKING:
     from playwright.sync_api import BrowserContext
 
-    from tests.e2e.conftest import ToolbarPage
     from tests.testapp.models import Author
 
 
@@ -24,6 +24,8 @@ TAB_DRAG_PX = 150
 
 
 def test_the_toolbar_mounts_inside_an_open_shadow_root(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/plain/')
 
     host_shadow = toolbar.page.evaluate("document.getElementById('ks-app').shadowRoot !== null")
@@ -33,6 +35,8 @@ def test_the_toolbar_mounts_inside_an_open_shadow_root(toolbar: ToolbarPage) -> 
 
 
 def test_the_collapsed_toolbar_leaves_the_page_clickable(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/ajax/')
     toolbar.page.locator('#fetch').click()
 
@@ -40,6 +44,8 @@ def test_the_collapsed_toolbar_leaves_the_page_clickable(toolbar: ToolbarPage) -
 
 
 def test_the_strip_lists_every_panel(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/plain/')
     toolbar.strip_open()
 
@@ -50,6 +56,9 @@ def test_the_queries_panel_counts_the_n_plus_one_page(
     toolbar: ToolbarPage,
     library_live: list[Author],
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+    assert len(library_live) > 0
+
     toolbar.open('/page/')
     toolbar.strip_open()
     toolbar.panel_open('queries')
@@ -63,6 +72,9 @@ def test_the_queries_panel_counts_the_n_plus_one_page(
 
 @pytest.mark.parametrize('button', ['fetch', 'xhr'])
 def test_ajax_requests_appear_in_the_queries_panel(toolbar: ToolbarPage, button: str) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+    assert button in ('fetch', 'xhr')
+
     toolbar.open('/ajax/')
     toolbar.strip_open()
     toolbar.panel_open('queries')
@@ -86,6 +98,8 @@ def test_every_panel_opens_with_its_data(
     library_live: list[Author],
     panel_id: str,
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+    assert panel_id in PANEL_IDS_RECORDING
     _ = library_live
 
     toolbar.open('/work/?queries=3&templates=2&cache=set:alpha,get:alpha')
@@ -102,6 +116,9 @@ def test_the_templates_panel_drills_into_a_queryset(
     toolbar: ToolbarPage,
     library_live: list[Author],
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+    assert len(library_live) > 0
+
     toolbar.open('/page/')
     toolbar.strip_open()
     toolbar.panel_open('templates')
@@ -119,6 +136,7 @@ def test_a_statement_names_its_template_line_and_explains_its_plan(
     toolbar: ToolbarPage,
     library_live: list[Author],
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
     _ = library_live
 
     toolbar.open('/page/')
@@ -143,6 +161,8 @@ def test_a_statement_names_its_template_line_and_explains_its_plan(
 
 
 def test_a_disabled_panel_stays_disabled_after_a_reload(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/plain/')
     toolbar.strip_open()
 
@@ -161,6 +181,8 @@ def test_a_disabled_panel_stays_disabled_after_a_reload(toolbar: ToolbarPage) ->
 
 
 def test_a_foreign_page_cannot_toggle_a_panel(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.console_expected.append('status of 403')
 
     url = f'{toolbar.base_url}{KALEIDOSCOPE_URL_PREFIX}panels/profiling/enable/'
@@ -175,6 +197,8 @@ def test_a_foreign_page_cannot_toggle_a_panel(toolbar: ToolbarPage) -> None:
 
 
 def test_the_toolbar_works_from_the_keyboard(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/plain/')
     toolbar.page.locator('[data-ks="tab"]').focus()
     toolbar.page.keyboard.press('Enter')
@@ -190,6 +214,8 @@ def test_the_toolbar_works_from_the_keyboard(toolbar: ToolbarPage) -> None:
 
 
 def test_the_side_and_theme_survive_a_reload(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/plain/')
     toolbar.strip_open()
     toolbar.page.locator('[data-ks="swap"]').click()
@@ -209,10 +235,35 @@ def test_the_side_and_theme_survive_a_reload(toolbar: ToolbarPage) -> None:
     )
 
 
+def test_the_page_root_font_size_leaves_the_toolbar_layout_alone(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
+    toolbar.open('/plain/')
+    toolbar.strip_open()
+    toolbar.panel_open('timer')
+
+    locators = [
+        toolbar.page.locator('[data-ks="panel"]'),
+        toolbar.page.locator('[data-ks="panel-title"]'),
+        toolbar.page.locator('[data-ks="strip"]'),
+        toolbar.page.locator('[data-ks-panel="timer"]'),
+        toolbar.page.locator('[data-ks-toggle="timer"]'),
+    ]
+
+    boxes = [locator.bounding_box() for locator in locators]
+
+    toolbar.page.add_style_tag(content='html { font-size: 10px; }')
+
+    assert [locator.bounding_box() for locator in locators] == boxes
+
+
 def test_a_panel_whose_data_fails_says_so(
     toolbar: ToolbarPage,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     def broken(self: TimerPanel) -> dict:
         _ = self
         message = 'the timer is broken'
@@ -233,6 +284,7 @@ def test_the_profiling_panel_shows_a_profile_once_enabled(
     toolbar: ToolbarPage,
     library_live: list[Author],
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
     _ = library_live
 
     toolbar.open('/plain/')
@@ -249,6 +301,8 @@ def test_the_profiling_panel_shows_a_profile_once_enabled(
 
 
 def test_the_mobile_layout_moves_between_strip_and_panel(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.page.set_viewport_size({'height': 800, 'width': 400})
     toolbar.open('/plain/')
     toolbar.strip_open()
@@ -265,6 +319,9 @@ def test_the_copy_button_copies_the_panel_data(
     toolbar: ToolbarPage,
     context: BrowserContext,
 ) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+    assert toolbar.page.context is context
+
     context.grant_permissions(['clipboard-read', 'clipboard-write'])
     toolbar.open('/plain/')
     toolbar.strip_open()
@@ -278,6 +335,8 @@ def test_the_copy_button_copies_the_panel_data(
 
 
 def test_the_tab_remembers_where_it_was_dragged(toolbar: ToolbarPage) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
     toolbar.open('/plain/')
 
     box = toolbar.page.locator('[data-ks="tab"]').bounding_box()

@@ -2,14 +2,9 @@ from __future__ import annotations
 
 import re
 
-from typing import TYPE_CHECKING
-
 from tests.simulation.exceptions import SimulationInvariantError
-from tests.testapp.work import fragments_render, response_content
+from tests.testapp.work import CacheOperation, WorkPlan, fragments_render, response_content
 from tests.toolbar import shell_text
-
-if TYPE_CHECKING:
-    from tests.testapp.work import CacheOperation, WorkPlan
 
 
 BODY_CLOSE = re.compile(r'</body\s*>', re.IGNORECASE)
@@ -24,12 +19,18 @@ STATIC_REFERENCE = re.compile(r'/static/([^"\'?#) \n\r>]+)')
 
 
 def body_expected(plan: WorkPlan, body_length: int) -> bytes:
+    assert isinstance(plan, WorkPlan)
+    assert body_length >= 0
+
     fragments = fragments_render(plan)
 
     return response_content(plan, fragments, body_length)
 
 
 def body_injected(body: bytes, charset: str) -> bytes:
+    assert isinstance(body, bytes)
+    assert charset in ('iso-8859-1', 'utf-8')
+
     text = body.decode(charset)
     closings = list(BODY_CLOSE.finditer(text))
 
@@ -42,6 +43,9 @@ def body_injected(body: bytes, charset: str) -> bytes:
 
 
 def cache_call_expected(operation: CacheOperation, present: set[str]) -> tuple[str, bool]:
+    assert isinstance(operation, CacheOperation)
+    assert isinstance(present, set)
+
     key = operation.keys[0] if operation.keys else ''
 
     if operation.name in {'get', 'getd'}:
@@ -79,10 +83,15 @@ def cache_call_expected(operation: CacheOperation, present: set[str]) -> tuple[s
 
 
 def cache_calls_expected(plan: WorkPlan, present: set[str]) -> list[tuple[str, bool]]:
+    assert isinstance(plan, WorkPlan)
+    assert isinstance(present, set)
+
     return [cache_call_expected(operation, present) for operation in plan.cache_operations]
 
 
 def charset_of(plan: WorkPlan) -> str:
+    assert isinstance(plan, WorkPlan)
+
     if plan.kind == 'latin1':
         return 'iso-8859-1'
 
@@ -90,11 +99,15 @@ def charset_of(plan: WorkPlan) -> str:
 
 
 def check(condition: bool, message: str) -> None:
+    assert len(message) > 0
+
     if not condition:
         raise SimulationInvariantError(message)
 
 
 def injection_expected(plan: WorkPlan, *, is_ajax: bool) -> bool:
+    assert isinstance(plan, WorkPlan)
+
     if is_ajax:
         return False
 
@@ -108,6 +121,8 @@ def injection_expected(plan: WorkPlan, *, is_ajax: bool) -> bool:
 
 
 def server_timing_entries(header: str) -> list[str]:
+    assert isinstance(header, str)
+
     entries = [match.group(0) for match in SERVER_TIMING_ENTRY.finditer(header)]
 
     check(', '.join(entries) == header, f'Server-Timing is malformed: {header!r}')
@@ -116,6 +131,9 @@ def server_timing_entries(header: str) -> list[str]:
 
 
 def static_used_expected(content: bytes, charset: str) -> list[str]:
+    assert isinstance(content, bytes)
+    assert isinstance(charset, str)
+
     try:
         text = content.decode(charset, errors='replace')
     except (LookupError, UnicodeError):

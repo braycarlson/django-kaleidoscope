@@ -4,9 +4,8 @@ import time
 
 import pytest
 
-from typing import TYPE_CHECKING
-
 from django.http import HttpResponse
+from django.test import Client, RequestFactory
 
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.injector import HEADER_SERVER_TIMING
@@ -14,12 +13,11 @@ from django_kaleidoscope.panels.timer import TimerPanel
 
 from tests.toolbar import HEADERS_AJAX, panel_data, panels_listed
 
-if TYPE_CHECKING:
-    from django.test import Client, RequestFactory
-
 
 @pytest.mark.django_db
 def test_timer_records_the_last_page_load(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?status=201&kind=json')
 
     data = panel_data(toolbar_client, 'timer')
@@ -36,6 +34,8 @@ def test_timer_records_the_last_page_load(toolbar_client: Client) -> None:
 def test_timer_keeps_the_page_when_ajax_arrives_but_times_the_ajax_response(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
     response = toolbar_client.get('/work/', headers=HEADERS_AJAX)
 
@@ -45,6 +45,8 @@ def test_timer_keeps_the_page_when_ajax_arrives_but_times_the_ajax_response(
 
 @pytest.mark.django_db
 def test_timer_summary_names_the_method_and_time(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
 
     summaries = {panel['id']: panel['summary'] for panel in panels_listed(toolbar_client)}
@@ -71,6 +73,8 @@ def test_timer_refuses_to_report_a_negative_duration() -> None:
 def test_timer_fails_loudly_on_a_request_that_started_in_the_future(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = TimerPanel()
     context = KaleidoscopeContext(started_ns=time.perf_counter_ns() + 10**12)
     request = request_factory.get('/')

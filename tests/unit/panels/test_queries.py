@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from django.db import connection, connections
 from django.http import HttpResponse
+from django.test import Client, RequestFactory
 
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.middleware import KaleidoscopeMiddleware
@@ -29,7 +30,6 @@ from tests.toolbar import HEADERS_AJAX, json_read, panel_data, panels_listed
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
-    from django.test import Client, RequestFactory
 
 
 @pytest.mark.django_db
@@ -37,6 +37,9 @@ def test_queries_panel_counts_an_n_plus_one_page(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert len(library) > 1
+
     toolbar_client.get('/page/')
 
     data = panel_data(toolbar_client, 'queries')
@@ -57,6 +60,7 @@ def test_queries_panel_counts_exact_duplicates(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
     _ = library
 
     toolbar_client.get('/work/?queries=6&distinct=2')
@@ -68,6 +72,8 @@ def test_queries_panel_counts_exact_duplicates(
 
 @pytest.mark.django_db
 def test_queries_panel_records_the_status_of_a_failing_view(toolbar_client: Client) -> None:
+    assert toolbar_client.raise_request_exception is False
+
     toolbar_client.get('/work/?queries=2&fail=1')
 
     request = panel_data(toolbar_client, 'queries')['requests'][0]
@@ -78,6 +84,8 @@ def test_queries_panel_records_the_status_of_a_failing_view(toolbar_client: Clie
 
 @pytest.mark.django_db
 def test_queries_panel_data_survives_a_huge_in_list(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     def get_response(request: HttpRequest) -> HttpResponse:
         _ = request
         identifiers = list(range(12_000))
@@ -101,6 +109,8 @@ def test_queries_panel_data_survives_a_huge_in_list(request_factory: RequestFact
 
 @pytest.mark.django_db(databases=['default', 'other'])
 def test_queries_panel_captures_every_database_alias(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     def get_response(request: HttpRequest) -> HttpResponse:
         _ = request
 
@@ -127,6 +137,8 @@ def test_queries_panel_captures_every_database_alias(request_factory: RequestFac
 
 @pytest.mark.django_db
 def test_queries_panel_summary_counts_queries_and_time(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?queries=3')
     toolbar_client.get('/work/?queries=2', headers=HEADERS_AJAX)
 
@@ -136,6 +148,8 @@ def test_queries_panel_summary_counts_queries_and_time(toolbar_client: Client) -
 
 
 def test_queries_panel_summary_is_zero_before_any_request(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     summaries = {panel['id']: panel['summary'] for panel in panels_listed(toolbar_client)}
 
     assert summaries['queries'] == '0 queries'
@@ -143,6 +157,8 @@ def test_queries_panel_summary_is_zero_before_any_request(toolbar_client: Client
 
 @pytest.mark.django_db
 def test_queries_panel_leaves_no_wrapper_after_a_request(toolbar_client: Client) -> None:
+    assert toolbar_client.raise_request_exception is False
+
     toolbar_client.get('/work/?queries=3')
     toolbar_client.get('/work/?queries=3&fail=1')
 
@@ -150,6 +166,8 @@ def test_queries_panel_leaves_no_wrapper_after_a_request(toolbar_client: Client)
 
 
 def _statement_run(text: str) -> None:
+    assert len(text) > 0
+
     with connection.cursor() as cursor:
         cursor.execute('SELECT %s', [text])
 
@@ -212,6 +230,9 @@ def test_queries_panel_refuses_a_capture_over_the_per_request_maximum(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     monkeypatch.setattr(queries_panel, 'QUERIES_PER_REQUEST_MAX', 1)
 
     panel = QueriesPanel()
@@ -228,6 +249,10 @@ def test_queries_panel_refuses_a_capture_over_the_per_request_maximum(
 
 
 def _explain_answer(panel: QueriesPanel, request_factory: RequestFactory, query: str) -> tuple:
+    assert isinstance(panel, QueriesPanel)
+    assert isinstance(request_factory, RequestFactory)
+    assert len(query) > 0
+
     request = request_factory.get(f'/?{query}')
     response = panel.handle_action('explain', request)
 
@@ -239,6 +264,10 @@ def _explain_answer(panel: QueriesPanel, request_factory: RequestFactory, query:
 
 
 def _explain_get(client: Client, *, query_index: int, request_id: str) -> HttpResponse:
+    assert isinstance(client, Client)
+    assert query_index >= 0
+    assert len(request_id) > 0
+
     query = urlencode({'query': query_index, 'request': request_id})
 
     return client.get(f'{KALEIDOSCOPE_URL_PREFIX}panels/queries/action/explain/?{query}')
@@ -284,6 +313,7 @@ def test_explain_shows_the_plan_of_a_captured_select(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
     _ = library
 
     toolbar_client.get('/page/')
@@ -302,6 +332,7 @@ def test_explain_runs_a_parameterized_select_with_its_parameters_filled_in(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
     _ = library
 
     toolbar_client.get('/work/?queries=1')
@@ -320,6 +351,9 @@ def test_explain_asks_postgresql_to_analyze_and_count_buffers(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     options_seen: list[dict] = []
 
     def prefix(**options: object) -> str:
@@ -377,6 +411,9 @@ def test_explain_refuses_a_statement_it_cannot_run_safely(
     fields: dict,
     error: str,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+    assert len(fields) > 0
+
     panel = _panel_holding(**fields)
     status, body = _explain_answer(panel, request_factory, 'request=held&query=0')
 
@@ -388,6 +425,8 @@ def test_explain_refuses_a_statement_it_cannot_run_safely(
 def test_explain_reports_the_error_of_a_statement_the_database_refuses(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     sql = 'SELECT name FROM missing_table'
     panel = _panel_holding(raw_sql=sql, sql=sql)
     status, body = _explain_answer(panel, request_factory, 'request=held&query=0')
@@ -404,6 +443,8 @@ def test_explain_refuses_something_that_is_not_a_request() -> None:
 def test_statement_kind_names_the_first_keyword_or_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     assert _statement_kind('SELECT 1') == 'SELECT'
     assert _statement_kind('UPDATE a SET b = 1') == 'UPDATE'
     assert _statement_kind('') == 'UNKNOWN'

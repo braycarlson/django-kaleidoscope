@@ -183,6 +183,10 @@ def author_list_view(request: HttpRequest) -> HttpResponse:
 
 
 def book_detail_view(request: HttpRequest, pk: int) -> HttpResponse:
+    if pk <= 0:
+        message = f'pk must be a positive primary key, not {pk}'
+        raise ValueError(message)
+
     book = Book.objects.get(pk=pk)
     same_author = Book.objects.filter(author=Book.objects.get(pk=pk).author)
     same_publisher = Book.objects.filter(publisher=Book.objects.get(pk=pk).publisher)
@@ -264,7 +268,7 @@ def cache_view(request: HttpRequest) -> HttpResponse:
         'Forty keys are read one at a time instead of through a single get_many.',
         'Every miss writes immediately, so a cold process pays a get and a set for each key.',
         'get_or_set falls back to a COUNT over the whole book table.',
-        'A request_started receiver reads two more keys before the view even runs.'
+        'A request_started receiver reads two keys before any middleware, so no panel sees them.'
     ]
 
     context = {

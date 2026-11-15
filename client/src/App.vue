@@ -5,6 +5,7 @@ import KaleidoscopeTab from './components/KaleidoscopeTab.vue';
 import KaleidoscopeStrip from './components/KaleidoscopeStrip.vue';
 import CopyButton from './components/CopyButton.vue';
 import CachePanel from './components/panels/CachePanel.vue';
+import GenericPanel from './components/panels/GenericPanel.vue';
 import LineProfilingPanel from './components/panels/LineProfilerPanel.vue';
 import MemoryPanel from './components/panels/MemoryPanel.vue';
 import ProfilingPanel from './components/panels/ProfilingPanel.vue';
@@ -18,20 +19,22 @@ import TimerPanel from './components/panels/TimerPanel.vue';
 import VersionsPanel from './components/panels/VersionsPanel.vue';
 import { use_interceptors } from './composables/use_interceptors';
 import { use_mobile } from './composables/use_mobile';
-import { use_panels } from './composables/use_panels';
+import { panel_registry_build, use_panels } from './composables/use_panels';
 import { use_preferences } from './composables/use_preferences';
 import { use_theme } from './composables/use_theme';
-import { json_fetch } from './services/api';
+import { json_fetch, toolbar_url } from './services/api';
 import { DEBOUNCE_MS } from './constants';
 import type { KaleidoscopeState, PanelRegistry } from './types';
 
 const props = withDefaults(defineProps<{
     launch?: string;
+    panels?: string[];
 }>(), {
     launch: '',
+    panels: () => [],
 });
 
-const panel_registry: PanelRegistry = {
+const panel_views: PanelRegistry = {
     'cache': CachePanel,
     'line_profiling': LineProfilingPanel,
     'memory': MemoryPanel,
@@ -46,6 +49,7 @@ const panel_registry: PanelRegistry = {
     'versions': VersionsPanel,
 };
 
+const panel_registry = panel_registry_build(panel_views, props.panels, GenericPanel);
 const state = ref<KaleidoscopeState>('collapsed');
 const toggles_pending = new Set<string>();
 let mounted = false;
@@ -152,7 +156,7 @@ function panel_enabled_toggle(panel_id: string) {
 
     toggles_pending.add(panel_id);
 
-    json_fetch('/__kaleidoscope__/panels/' + panel_id + '/' + action + '/').then(function() {
+    json_fetch(toolbar_url('panels/' + panel_id + '/' + action + '/')).then(function() {
         panels_disabled.value = { ...panels_disabled.value, [panel_id]: !currently_disabled };
 
         if (!currently_disabled && panel_active.value === panel_id) {
@@ -246,17 +250,17 @@ onUnmounted(function() {
             <div
                 v-if="panel_active && !(is_mobile && state === 'strip')"
                 data-ks="panel"
-                class="flex flex-col flex-1 min-w-0 bg-ks-panel border-ks"
+                class="flex flex-col flex-1 min-w-0 bg-ks-ground border-ks-line"
                 :class="side === 'right' ? 'border-l' : 'border-r'"
             >
-                <div class="flex items-center justify-between px-3 sm:px-5 py-3 border-b border-ks-subtle bg-ks-header shrink-0">
+                <div class="flex items-center justify-between px-3 sm:px-5 py-3 border-b border-ks-divider bg-ks-header shrink-0">
                     <div class="flex items-center gap-3 min-w-0">
                         <button
                             v-if="is_mobile"
                             type="button"
                             data-ks="panel-back"
                             aria-label="Back to the panel list"
-                            class="shrink-0 text-ks-muted hover:text-ks"
+                            class="shrink-0 text-ks-muted hover:text-ks-text"
                             @click="strip_return"
                         >
                             <ArrowLeft :size="18" />
@@ -267,7 +271,7 @@ onUnmounted(function() {
                             :value="panel_data"
                         />
                     </div>
-                    <button type="button" data-ks="panel-close" aria-label="Close the panel" class="shrink-0 text-ks-muted hover:text-ks ml-3" @click="overlay_close">
+                    <button type="button" data-ks="panel-close" aria-label="Close the panel" class="shrink-0 text-ks-muted hover:text-ks-text ml-3" @click="overlay_close">
                         <X :size="18" />
                     </button>
                 </div>
@@ -278,10 +282,10 @@ onUnmounted(function() {
                         :data="panel_data"
                         @refresh="panel_refresh"
                     />
-                    <div v-else-if="panel_error" class="py-10 text-center text-red-400 italic" data-ks-panel-error>
+                    <div v-else-if="panel_error" class="py-10 text-center text-ks-danger italic" data-ks-panel-error>
                         The panel failed to load: {{ panel_error }}
                     </div>
-                    <div v-else class="py-10 text-center text-ks-faint italic">Loading...</div>
+                    <div v-else class="py-10 text-center text-ks-muted italic">Loading...</div>
                 </div>
             </div>
 

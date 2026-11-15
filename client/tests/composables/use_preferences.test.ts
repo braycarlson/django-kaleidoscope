@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { fetch_fake_create, settled } from '../support/fetch';
 
@@ -7,6 +7,23 @@ const LAUNCH = 'launch-1';
 const RECORDS_INVALID = Object.freeze(['', 'not json', 'null', '7', '"text"', '[]']);
 const REGISTRY = Object.freeze({ cache: DUMMY, queries: DUMMY, timer: DUMMY });
 const STORAGE_KEY = 'kaleidoscope_preferences';
+
+function disabled_entry(id: string): [string, boolean] {
+    assert(id.length > 0, 'the panel id is empty');
+
+    return [id, true];
+}
+
+function identifier_numbered(_: unknown, index: number): string {
+    assert(_ === undefined, 'the identifier slot is filled');
+    assert(Number.isInteger(index), 'the index is not an integer');
+
+    const identifier = 'panel' + index;
+
+    assert(/^panel\d+$/.test(identifier), 'the identifier is not a numbered panel');
+
+    return identifier;
+}
 
 async function module_load() {
     const fake = fetch_fake_create();
@@ -20,6 +37,8 @@ async function module_load() {
 }
 
 function stored(value: unknown) {
+    assert(value !== undefined, 'the stored record is undefined');
+
     localStorage.setItem(STORAGE_KEY, typeof value === 'string' ? value : JSON.stringify(value));
 }
 
@@ -84,12 +103,8 @@ describe('preferences_parse', function() {
 
     it('bounds the order and disabled collections', async function() {
         const { preferences_parse } = await module_load();
-
-        const identifiers = Array.from({ length: 500 }, function(_, index) {
-            return 'panel' + index;
-        });
-
-        const disabled = Object.fromEntries(identifiers.map(function(id) { return [id, true]; }));
+        const identifiers = Array.from({ length: 500 }, identifier_numbered);
+        const disabled = Object.fromEntries(identifiers.map(disabled_entry));
         const record = JSON.stringify({ disabled: disabled, order: identifiers });
         const parsed = preferences_parse(record);
 
@@ -259,4 +274,3 @@ describe('use_preferences save contract', function() {
         expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     });
 });
-

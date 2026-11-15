@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from django.http import HttpResponse
 from django.template import Context, Engine, Template
+from django.test import Client, RequestFactory
 from django.test.signals import template_rendered
 from django.test.utils import instrumented_test_render
 
@@ -36,8 +37,6 @@ from tests.toolbar import (
 )
 
 if TYPE_CHECKING:
-    from django.test import Client, RequestFactory
-
     from tests.testapp.models import Author
 
 
@@ -72,6 +71,10 @@ def _layout_engine() -> Engine:
 
 
 def _value_get(client: Client, *, path: str, template: str = '0') -> HttpResponse:
+    assert isinstance(client, Client)
+    assert len(path) > 0
+    assert len(template) > 0
+
     query = urlencode({'path': path, 'template': template})
 
     return client.get(f'{KALEIDOSCOPE_URL_PREFIX}panels/templates/action/value/?{query}')
@@ -82,6 +85,7 @@ def test_templates_panel_lists_each_render_of_the_last_page(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
     _ = library
 
     toolbar_client.get('/page/')
@@ -98,6 +102,8 @@ def test_templates_panel_lists_each_render_of_the_last_page(
 
 @pytest.mark.django_db
 def test_templates_panel_hides_private_and_builtin_context_keys(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?templates=1')
 
     keys = panel_data(toolbar_client, 'templates')['templates'][0]['context_keys']
@@ -107,6 +113,8 @@ def test_templates_panel_hides_private_and_builtin_context_keys(toolbar_client: 
 
 @pytest.mark.django_db
 def test_templates_panel_ignores_ajax_requests(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?templates=2')
     toolbar_client.get('/work/?templates=4', headers=HEADERS_AJAX)
 
@@ -115,6 +123,8 @@ def test_templates_panel_ignores_ajax_requests(toolbar_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_templates_panel_names_inline_templates(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
 
     context = Context({'value': 1})
@@ -134,6 +144,9 @@ def test_templates_panel_stops_recording_at_the_per_request_maximum(
     monkeypatch: pytest.MonkeyPatch,
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+
     monkeypatch.setattr(templates_panel, 'TEMPLATES_PER_REQUEST_MAX', 2)
 
     toolbar_client.get('/work/?templates=5')
@@ -143,6 +156,8 @@ def test_templates_panel_stops_recording_at_the_per_request_maximum(
 
 @pytest.mark.django_db
 def test_templates_summary_counts_templates_and_time(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?templates=3')
 
     summaries = {panel['id']: panel['summary'] for panel in panels_listed(toolbar_client)}
@@ -153,6 +168,8 @@ def test_templates_summary_counts_templates_and_time(toolbar_client: Client) -> 
 
 @pytest.mark.django_db
 def test_value_action_reads_a_context_variable(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?templates=1&token=valued')
 
     path = json.dumps([{'kind': 'key', 'name': 'token'}])
@@ -164,6 +181,9 @@ def test_value_action_reads_a_context_variable(toolbar_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_value_action_walks_into_a_queryset(toolbar_client: Client, library: list[Author]) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert len(library) > 0
+
     toolbar_client.get('/page/')
 
     path = json.dumps([
@@ -200,6 +220,12 @@ def test_value_action_refuses_a_bad_request_without_failing(
     template: str,
     status: int,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert len(path) > 0
+    assert len(template) > 0
+    assert status >= 400
+    assert status < 500
+
     toolbar_client.get('/work/?templates=1')
 
     response = _value_get(toolbar_client, path=path, template=template)
@@ -210,6 +236,8 @@ def test_value_action_refuses_a_bad_request_without_failing(
 
 @pytest.mark.django_db
 def test_value_action_refuses_a_path_deeper_than_the_maximum(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?templates=1')
 
     steps = [{'kind': 'item', 'index': 0}] * (TEMPLATE_VALUE_STEPS_MAX + 1)
@@ -259,6 +287,8 @@ def test_context_items_skip_a_layer_that_is_no_dictionary() -> None:
 
 
 def test_context_items_stop_at_the_key_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(templates_panel, 'CONTEXT_KEYS_MAX', 2)
 
     context = {'first': 1, 'second': 2, 'third': 3}
@@ -269,6 +299,8 @@ def test_context_items_stop_at_the_key_maximum(monkeypatch: pytest.MonkeyPatch) 
 def test_a_render_whose_context_cannot_be_read_is_still_recorded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     def items_broken(context: object) -> dict:
         _ = context
         message = 'the context is unreadable'
@@ -290,6 +322,8 @@ def test_a_render_whose_context_cannot_be_read_is_still_recorded(
 
 @pytest.mark.django_db
 def test_isolation_restores_the_original_render_until_it_ends(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     original = Template._render
 
     toolbar_client.get('/plain/')
@@ -310,6 +344,7 @@ def test_a_render_outside_a_collecting_request_passes_straight_through(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
     _ = library
 
     toolbar_client.get('/page/')
@@ -331,6 +366,9 @@ def test_templates_panel_refuses_more_renders_than_it_holds(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     monkeypatch.setattr(templates_panel, 'TEMPLATES_PER_REQUEST_MAX', 1)
 
     panel = TemplatesPanel()
@@ -353,6 +391,8 @@ def test_templates_panel_refuses_more_renders_than_it_holds(
 def test_templates_panel_lists_an_extended_parent_and_counts_nested_time_once(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = TemplatesPanel()
     context = KaleidoscopeContext()
     request = request_factory.get('/')
@@ -391,6 +431,7 @@ def test_the_page_template_sees_the_variables_of_the_context_processors(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
     _ = library
 
     toolbar_client.get('/page/')
@@ -404,6 +445,8 @@ def test_the_page_template_sees_the_variables_of_the_context_processors(
 def test_install_keeps_the_instrumentation_of_the_render_it_wraps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     names: list[str] = []
     template = Template('{{ shown }}', name='instrumented.html')
 
@@ -426,6 +469,8 @@ def test_install_keeps_the_instrumentation_of_the_render_it_wraps(
 
 
 def test_uninstall_leaves_a_render_it_does_not_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(Template, '_render', instrumented_test_render)
 
     TemplatesPanel().uninstall()

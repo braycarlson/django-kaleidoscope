@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { ChevronRight, ExternalLink } from 'lucide-vue-next';
+import { toolbar_url } from '../../services/api';
 import CopyButton from '../CopyButton.vue';
 import PanelHeader from '../PanelHeader.vue';
 
@@ -17,6 +18,7 @@ const props = defineProps<{
 
 const show_profile = ref(true);
 const iframe_loaded = ref(false);
+const profile_url = toolbar_url('panels/profiling/action/html/');
 
 const stats = computed(function() {
     const duration_ms = props.data.duration_ms ?? 0;
@@ -63,15 +65,15 @@ function on_iframe_load(event: unknown) {
 
 <template>
     <div class="flex flex-col flex-1 min-h-0">
-        <div v-if="data.error" class="py-10 text-center text-red-400 italic">{{ data.error }}</div>
+        <div v-if="data.error" class="py-10 text-center text-ks-danger italic">{{ data.error }}</div>
 
         <template v-else>
             <PanelHeader :stats="stats">
                 <a
                     v-if="data.html"
-                    href="/__kaleidoscope__/panels/profiling/action/html/"
+                    :href="profile_url"
                     target="_blank"
-                    class="ml-auto flex items-center gap-1 text-purple-400 font-semibold text-[13px] hover:underline"
+                    class="ml-auto flex items-center gap-1 text-ks-accent font-semibold text-[13px] hover:underline"
                 >
                     <ExternalLink :size="13" />
                     Open in New Tab
@@ -86,7 +88,7 @@ function on_iframe_load(event: unknown) {
                     >
                         <ChevronRight
                             :size="14"
-                            class="opacity-40 transition-transform duration-150"
+                            class="text-ks-muted transition-transform duration-150"
                             :class="show_profile ? 'rotate-90' : ''"
                         />
                         Profile
@@ -101,22 +103,22 @@ function on_iframe_load(event: unknown) {
                     >
                         <div
                             v-if="!iframe_loaded"
-                            class="absolute inset-0 z-10 flex items-center justify-center rounded-sm border border-white/6 bg-[#12121e]"
+                            class="absolute inset-0 z-10 flex items-center justify-center rounded-sm border border-ks-line bg-ks-ground"
                         >
-                            <span class="text-[13px] opacity-30 italic">Loading profile...</span>
+                            <span class="text-[13px] text-ks-muted italic">Loading profile...</span>
                         </div>
                     </Transition>
 
                     <iframe
                         v-if="data.html"
-                        src="/__kaleidoscope__/panels/profiling/action/html/"
-                        class="w-full h-full rounded-sm border border-white/6 bg-white"
+                        :src="profile_url"
+                        class="w-full h-full rounded-sm border border-ks-line bg-ks-ground"
                         @load="on_iframe_load"
                     />
                 </div>
             </template>
 
-            <div v-if="!data.text && !data.html" class="py-10 text-center opacity-30 italic">No profile captured yet. Enable the panel, then navigate to a page.</div>
+            <div v-if="!data.text && !data.html" class="py-10 text-center text-ks-muted italic">No profile captured yet. Enable the panel, then navigate to a page.</div>
         </template>
     </div>
 </template>

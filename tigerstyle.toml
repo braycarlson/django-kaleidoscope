@@ -4,6 +4,7 @@ extend_exclude = [
 ]
 
 extend_select = ["TS022", "TS026"]
+parameter_exempt_types = ["object", "unknown"]
 
 [extend-per-file-ignores]
 "client/src/composables/use_interceptors.ts" = ["TS013"]

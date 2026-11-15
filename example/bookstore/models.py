@@ -33,7 +33,13 @@ class Author(models.Model):
         if not ratings:
             return 0.0
 
-        return round(sum(ratings) / len(ratings), 2)
+        rating_average = round(sum(ratings) / len(ratings), 2)
+
+        if not min(ratings) <= rating_average <= max(ratings):
+            message = f'rating_average must lie within the ratings, not {rating_average}'
+            raise ValueError(message)
+
+        return rating_average
 
     @property
     def book_count(self) -> int:
@@ -81,7 +87,13 @@ class Book(models.Model):
         if not ratings:
             return 0.0
 
-        return round(sum(ratings) / len(ratings), 2)
+        rating_average = round(sum(ratings) / len(ratings), 2)
+
+        if not min(ratings) <= rating_average <= max(ratings):
+            message = f'rating_average must lie within the ratings, not {rating_average}'
+            raise ValueError(message)
+
+        return rating_average
 
     @property
     def category_names(self) -> str:
@@ -187,7 +199,13 @@ class OrderItem(models.Model):
 
     @property
     def line_total(self) -> float:
-        return round(float(self.unit_price) * self.quantity, 2)
+        line_total = round(float(self.unit_price) * self.quantity, 2)
+
+        if line_total < 0:
+            message = f'line_total must not be negative, not {line_total}'
+            raise ValueError(message)
+
+        return line_total
 
 
 class Publisher(models.Model):

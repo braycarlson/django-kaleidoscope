@@ -5,11 +5,10 @@ import time
 import pytest
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
 
 from django.contrib.staticfiles.finders import get_finder
 from django.http import StreamingHttpResponse
-from django.test import override_settings
+from django.test import Client, override_settings
 
 from django_kaleidoscope.panels import static_files
 from django_kaleidoscope.panels.static_files import (
@@ -21,9 +20,6 @@ from django_kaleidoscope.panels.static_files import (
 
 from tests.toolbar import HEADERS_AJAX, panel_data, panels_listed
 
-if TYPE_CHECKING:
-    from django.test import Client
-
 
 STATIC_SCAN_SECONDS_MAX = 1.0
 STATIC_URL_RUN_LENGTH = 6_000
@@ -31,6 +27,8 @@ STATIC_URL_RUN_LENGTH = 6_000
 
 @pytest.mark.django_db
 def test_static_files_panel_lists_files_the_page_used(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?kind=html')
 
     data = panel_data(toolbar_client, 'staticfiles')
@@ -47,6 +45,9 @@ def test_static_files_panel_skips_responses_that_are_not_html(
     toolbar_client: Client,
     kind: str,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert kind != 'html'
+
     toolbar_client.get('/work/?kind=html')
     toolbar_client.get(f'/work/?kind={kind}')
 
@@ -58,6 +59,8 @@ def test_static_files_panel_skips_responses_that_are_not_html(
 
 @pytest.mark.django_db
 def test_static_files_panel_ignores_ajax_requests(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/', headers=HEADERS_AJAX)
 
     assert panel_data(toolbar_client, 'staticfiles') == {}
@@ -66,6 +69,8 @@ def test_static_files_panel_ignores_ajax_requests(toolbar_client: Client) -> Non
 @pytest.mark.django_db
 @override_settings(STATIC_URL=None)
 def test_static_files_panel_survives_a_project_without_a_static_url(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/work/?kind=html')
 
     assert response.status_code == 200
@@ -74,6 +79,8 @@ def test_static_files_panel_survives_a_project_without_a_static_url(toolbar_clie
 
 @pytest.mark.django_db
 def test_static_files_summary_counts_used_and_available(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?kind=html')
 
     data = panel_data(toolbar_client, 'staticfiles')
@@ -83,6 +90,8 @@ def test_static_files_summary_counts_used_and_available(toolbar_client: Client) 
 
 
 def test_static_files_listing_stops_at_the_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(static_files, 'STATIC_FILES_MAX', 2)
 
     assert len(_static_files_listed()) <= 2
@@ -103,6 +112,8 @@ def test_static_files_listing_skips_hidden_files_like_collectstatic() -> None:
 def test_static_files_listing_survives_a_finder_that_cannot_load(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     get_finder.cache_clear()
     paths = [entry['path'] for entry in _static_files_listed()]
 
@@ -161,6 +172,8 @@ def test_static_paths_used_scans_a_run_of_static_urls_in_linear_time() -> None:
 def test_static_files_listing_is_empty_without_the_staticfiles_app(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     def is_installed(name: str) -> bool:
         _ = name
 
@@ -182,6 +195,8 @@ def test_static_files_listing_is_empty_without_the_staticfiles_app(
 def test_static_files_listing_stops_asking_finders_once_full(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     get_finder.cache_clear()
     monkeypatch.setattr(static_files, 'STATIC_FILES_MAX', 1)
 
@@ -189,6 +204,8 @@ def test_static_files_listing_stops_asking_finders_once_full(
 
 
 def test_static_paths_used_stops_at_the_search_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(static_files, 'CONTENT_SEARCH_ITERATIONS_MAX', 2)
 
     content = '<link href="/static/a.css"><link href="/static/b.css"><link href="/static/c.css">'
@@ -200,6 +217,8 @@ def test_static_paths_used_stops_at_the_search_maximum(monkeypatch: pytest.Monke
 def test_static_files_panel_reads_a_page_whose_charset_cannot_decode(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/work/?kind=mislabeled')
 
     assert panel_data(toolbar_client, 'staticfiles')['used_files'] == [
@@ -228,5 +247,9 @@ def test_static_paths_used_refuses_content_or_a_static_url_that_is_not_text(
     static_url: object,
     pattern: str,
 ) -> None:
+    assert isinstance(content, bytes | str)
+    assert isinstance(static_url, str | None)
+    assert len(pattern) > 0
+
     with pytest.raises(TypeError, match=pattern):
         _static_paths_used(content, static_url)  # ty:ignore[invalid-argument-type]

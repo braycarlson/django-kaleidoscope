@@ -54,7 +54,7 @@ const columns: TableColumn<TimerRow>[] = [
         accessorKey: 'field',
         header: 'Field',
         enableSorting: false,
-        meta: { headerClass: 'w-32! sm:w-48!', cellClass: 'w-32 sm:w-48 opacity-50 font-semibold' },
+        meta: { headerClass: 'w-32! sm:w-48!', cellClass: 'w-32 sm:w-48 text-ks-muted font-semibold' },
     },
     {
         accessorKey: 'value',
@@ -80,6 +80,6 @@ const columns: TableColumn<TimerRow>[] = [
                 width_minimum="300px"
             />
         </CollapsibleSection>
-        <div v-else class="py-10 text-center opacity-30 italic">No request captured</div>
+        <div v-else class="py-10 text-center text-ks-muted italic">No request captured</div>
     </div>
 </template>

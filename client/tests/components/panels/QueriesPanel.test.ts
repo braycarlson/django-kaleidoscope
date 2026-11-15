@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import type { Component, ComponentPublicInstance } from 'vue';
 import { ROWS_VISIBLE_MAX } from '../../../src/constants';
@@ -30,11 +30,15 @@ interface RequestRaw {
     timestamp: number;
 }
 
+const REQUESTS_STORED_MAX = 200;
 const SQL_AUTHOR = 'SELECT * FROM author';
 const SQL_BOOK = 'SELECT * FROM book WHERE id = 1';
 const SQL_UPDATE = 'UPDATE book SET title = 2';
 
 function query_build(sql: string, time: number): QueryRaw {
+    assert(sql.length > 0, 'the statement is empty');
+    assert(time >= 0, 'the query time is negative');
+
     const frame = {
         file: '/app/views.py',
         function: 'index',
@@ -90,6 +94,8 @@ function requests_build(): RequestRaw[] {
 }
 
 function data_build(requests: RequestRaw[] = requests_build()) {
+    assert(requests.length <= REQUESTS_STORED_MAX, 'the requests outnumber what the store keeps');
+
     return {
         duplicates: { [SQL_BOOK]: 2 },
         requests: requests,
@@ -104,6 +110,8 @@ function data_build(requests: RequestRaw[] = requests_build()) {
 }
 
 async function panel_mount(data = data_build()): Promise<{ fake: FetchFake; wrapper: VueWrapper }> {
+    assert(data.summary.request_count === data.requests.length, 'the summary miscounts requests');
+
     const fake = fetch_fake_create();
 
     vi.stubGlobal('fetch', fake.fetch);
@@ -118,17 +126,29 @@ async function panel_mount(data = data_build()): Promise<{ fake: FetchFake; wrap
 }
 
 function request_rows(wrapper: VueWrapper): DOMWrapper<Element>[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.findAll('table.table-fixed > tbody > tr.cursor-pointer');
 }
 
 function texts_of(rows: DOMWrapper<Element>[], index: number): string[] {
+    assert(rows.length > 0, 'the rows are empty');
+    assert(Number.isInteger(index), 'the column index is not an integer');
+
     return rows.map(function(row) {
+        assert(row.exists(), 'the row is missing');
+
         return row.findAll('td')[index]?.text() ?? '';
     });
 }
 
 function cell_with_text(wrapper: VueWrapper, text: string): DOMWrapper<Element> {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+    assert(text.length > 0, 'the cell text is empty');
+
     const cell = wrapper.findAll('td').find(function(candidate) {
+        assert(candidate.exists(), 'the candidate cell is missing');
+
         return candidate.find('span.font-mono').exists() && candidate.text() === text;
     });
 
@@ -138,7 +158,12 @@ function cell_with_text(wrapper: VueWrapper, text: string): DOMWrapper<Element> 
 }
 
 function toggle_named(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+    assert(label.length > 0, 'the toggle label is empty');
+
     const toggle = wrapper.findAll('div.cursor-pointer').find(function(candidate) {
+        assert(candidate.exists(), 'the candidate toggle is missing');
+
         return candidate.text() === label;
     });
 
@@ -163,7 +188,10 @@ describe('QueriesPanel requests', function() {
 
     it('sorts the requests by any column in both directions', async function() {
         const { wrapper } = await panel_mount();
+
         const method = wrapper.findAllComponents({ name: 'SortHeader' }).find(function(header) {
+            assert(header.exists(), 'the header is unmounted');
+
             return header.props('column') === 'method';
         });
 
@@ -211,16 +239,24 @@ describe('QueriesPanel statement groups', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const sql_cells = wrapper.findAll('td span.font-mono.block').map(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text();
         });
 
         expect(sql_cells).toEqual([SQL_AUTHOR, SQL_BOOK]);
 
-        const badge = wrapper.findAll('span').find(function(span) { return span.text() === '×2'; });
+        const badge = wrapper.findAll('span').find(function(span) {
+            assert(span.exists(), 'the span is missing');
+
+            return span.text() === '×2';
+        });
 
         await badge?.trigger('click');
 
         const occurrences = wrapper.findAll('td span.font-mono.block').map(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text();
         });
 
@@ -233,6 +269,8 @@ describe('QueriesPanel statement groups', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const time = wrapper.findAllComponents({ name: 'SortHeader' }).find(function(header) {
+            assert(header.exists(), 'the header is unmounted');
+
             return header.props('column') === 'time_ms';
         });
 
@@ -241,12 +279,16 @@ describe('QueriesPanel statement groups', function() {
         await time.trigger('click');
 
         const ascending = wrapper.findAll('td span.font-mono.block').map(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text();
         });
 
         await time.trigger('click');
 
         const descending = wrapper.findAll('td span.font-mono.block').map(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text();
         });
 
@@ -256,7 +298,12 @@ describe('QueriesPanel statement groups', function() {
 });
 
 function request_many(sql_for: (index: number) => string, count: number): RequestRaw {
+    assert(count > 0, 'the request holds no queries');
+
     const queries = Array.from({ length: count }, function(_unused, index) {
+        assert(_unused === undefined, 'the query slot holds a value');
+        assert(Number.isInteger(index), 'the query index is not an integer');
+
         return query_build(sql_for(index), 0.001);
     });
 
@@ -275,6 +322,8 @@ function request_many(sql_for: (index: number) => string, count: number): Reques
 }
 
 function request_holding(queries: QueryRaw[]): RequestRaw {
+    assert(queries.length > 0, 'the request holds no queries');
+
     return {
         duration: 30,
         is_ajax: false,
@@ -290,6 +339,8 @@ function request_holding(queries: QueryRaw[]): RequestRaw {
 }
 
 function more_colspan(wrapper: VueWrapper): string {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     const cell = wrapper.get('[data-ks="rows-more"]').element.closest('td');
 
     if (cell === null) throw new Error('the more button sits in no cell');
@@ -298,19 +349,31 @@ function more_colspan(wrapper: VueWrapper): string {
 }
 
 function sql_texts(wrapper: VueWrapper): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.findAll('td span.font-mono.block').map(function(span) {
+        assert(span.exists(), 'the span is missing');
+
         return span.text();
     });
 }
 
 function sql_rows_count(wrapper: VueWrapper): number {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.findAll('td span.font-mono.block').length;
 }
 
 describe('QueriesPanel long requests', function() {
     it('shows the first statements of a long request and the rest on request', async function() {
         const count = ROWS_VISIBLE_MAX + 50;
-        const request = request_many(function(index) { return 'SELECT ' + index; }, count);
+
+        const request = request_many(function(index) {
+            assert(Number.isInteger(index), 'the statement index is not an integer');
+
+            return 'SELECT ' + index;
+        }, count);
+
         const { wrapper } = await panel_mount(data_build([request]));
 
         await request_rows(wrapper)[0]?.trigger('click');
@@ -331,6 +394,8 @@ describe('QueriesPanel long requests', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const badge = wrapper.findAll('span').find(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text() === '×' + (ROWS_VISIBLE_MAX + 20);
         });
 
@@ -366,6 +431,8 @@ describe('QueriesPanel statement detail', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const copy = wrapper.findAllComponents({ name: 'CopyButton' }).find(function(button) {
+            assert(button.exists(), 'the copy button is unmounted');
+
             return String(button.props('value')).startsWith('GET /books/');
         });
 
@@ -388,7 +455,12 @@ describe('QueriesPanel statement detail', function() {
         const rows = wrapper.findAll('tbody tr');
 
         expect(wrapper.text()).toContain(SQL_AUTHOR);
-        expect(rows.some(function(row) { return row.text().includes('6.00 ms'); })).toBe(false);
+
+        expect(rows.some(function(row) {
+            assert(row.exists(), 'the row is missing');
+
+            return row.text().includes('6.00 ms');
+        })).toBe(false);
     });
 });
 
@@ -499,11 +571,17 @@ describe('QueriesPanel statement cells', function() {
 
         await request_rows(wrapper)[0]?.trigger('click');
 
-        const badge = wrapper.findAll('span').find(function(span) { return span.text() === '×2'; });
+        const badge = wrapper.findAll('span').find(function(span) {
+            assert(span.exists(), 'the span is missing');
+
+            return span.text() === '×2';
+        });
 
         await badge?.trigger('click');
 
         const occurrence = wrapper.findAll('tr.cursor-pointer').filter(function(row) {
+            assert(row.exists(), 'the row is missing');
+
             return row.text().includes(SQL_BOOK);
         }).at(-1);
 
@@ -520,13 +598,15 @@ describe('QueriesPanel statement marks', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const badge = wrapper.findAll('span').find(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text() === '×12';
         });
 
         await badge?.trigger('click');
 
-        expect(request_rows(wrapper)[0]?.findAll('td')[8]?.classes()).toContain('text-orange-500');
-        expect(wrapper.findAll('td.text-orange-500').length).toBeGreaterThan(1);
+        expect(request_rows(wrapper)[0]?.findAll('td')[8]?.classes()).toContain('text-ks-warning');
+        expect(wrapper.findAll('td.text-ks-warning').length).toBeGreaterThan(1);
 
         await cell_with_text(wrapper, SQL_AUTHOR).trigger('click');
 
@@ -535,7 +615,13 @@ describe('QueriesPanel statement marks', function() {
 
     it('draws bars for statements that all took no time', async function() {
         const zero = requests_build().map(function(request) {
-            const queries = request.queries.map(function(query) { return { ...query, time: 0 }; });
+            assert(request.queries.length > 0, 'the request holds no queries');
+
+            const queries = request.queries.map(function(query) {
+                assert(query.time >= 0, 'the query time is negative');
+
+                return { ...query, time: 0 };
+            });
 
             return { ...request, queries: queries };
         });
@@ -557,6 +643,8 @@ describe('QueriesPanel statement sort columns', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const time = wrapper.findAllComponents({ name: 'SortHeader' }).find(function(header) {
+            assert(header.exists(), 'the header is unmounted');
+
             return header.props('column') === 'time_ms';
         });
 
@@ -568,6 +656,8 @@ describe('QueriesPanel statement sort columns', function() {
         await flushPromises();
 
         const by_sql = wrapper.findAll('td span.font-mono.block').map(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text();
         });
 
@@ -575,6 +665,8 @@ describe('QueriesPanel statement sort columns', function() {
         await flushPromises();
 
         const by_index = wrapper.findAll('td span.font-mono.block').map(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text();
         });
 
@@ -600,10 +692,14 @@ describe('QueriesPanel rows and template lines', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const rows = wrapper.findAll('[data-ks="query-rows"]').map(function(cell) {
+            assert(cell.exists(), 'the cell is missing');
+
             return cell.text();
         });
 
         const locations = wrapper.findAll('[data-ks="query-template"]').map(function(line) {
+            assert(line.exists(), 'the template line is missing');
+
             return line.text();
         });
 
@@ -621,7 +717,12 @@ describe('QueriesPanel without known rows', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const headers = wrapper.findAllComponents({ name: 'SortHeader' }).map(function(header) {
-            return header.props('column') as string;
+            assert(header.exists(), 'the header is unmounted');
+
+            const column = header.props('column') as string;
+            assert(column.length > 0, 'the header names no column');
+
+            return column;
         });
 
         expect(headers).not.toContain('rows');
@@ -632,6 +733,9 @@ describe('QueriesPanel without known rows', function() {
         const count = ROWS_VISIBLE_MAX + 5;
 
         const distinct = Array.from({ length: count }, function(_unused, index) {
+            assert(_unused === undefined, 'the query slot holds a value');
+            assert(Number.isInteger(index), 'the query index is not an integer');
+
             return { ...query_build('SELECT ' + index, 0.001), rows: null };
         });
 
@@ -648,6 +752,8 @@ describe('QueriesPanel without known rows', function() {
         await wrapper.setProps({ data: data_build([request_holding(repeated)]) });
 
         const badge = wrapper.findAll('span').find(function(span) {
+            assert(span.exists(), 'the span is missing');
+
             return span.text() === '×' + count;
         });
 
@@ -671,6 +777,8 @@ describe('QueriesPanel row sorting and template lines', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const header = wrapper.findAllComponents({ name: 'SortHeader' }).find(function(candidate) {
+            assert(candidate.exists(), 'the candidate header is unmounted');
+
             return candidate.props('column') === 'rows';
         });
 
@@ -747,6 +855,8 @@ describe('QueriesPanel checks', function() {
         await request_rows(wrapper)[0]?.trigger('click');
 
         const time = wrapper.findAllComponents({ name: 'SortHeader' }).find(function(header) {
+            assert(header.exists(), 'the header is unmounted');
+
             return header.props('column') === 'time_ms';
         });
 

@@ -10,17 +10,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing_extensions import TYPE_CHECKING
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page, sync_playwright
 
 if TYPE_CHECKING:
     from typing_extensions import Callable
 
-    from playwright.sync_api import Page
-
 
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE_PATH = BASE_DIR / 'database.sqlite3'
-OUTPUT_DIR = BASE_DIR / 'screenshot'
+OUTPUT_DIR = BASE_DIR.parent / 'docs' / 'assets' / 'screenshot'
 HOST = '127.0.0.1'
 PORT = 8765
 BASE_URL = f'http://{HOST}:{PORT}'
@@ -33,6 +31,7 @@ SETTLE_PROFILE_MS = 7000
 VIEWPORT_HEIGHT = 1080
 VIEWPORT_WIDTH = 1920
 ISOLATED_PANELS = ('line_profiling', 'memory', 'profiling')
+STATES = ('collapsed', 'panel', 'strip')
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,20 +46,52 @@ class Shot:
 
 
 def _ajax_fired(page: Page) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
     page.evaluate('fetch("/api/books/", {headers: {"X-Requested-With": "XMLHttpRequest"}})')
     page.wait_for_timeout(2500)
     page.locator('tr', has_text='AJAX').first.click()
 
 
 def _panel_disabled(page: Page, panel_id: str) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
+    if panel_id not in ISOLATED_PANELS:
+        message = f'panel_id must be one of {ISOLATED_PANELS}, not {panel_id!r}'
+        raise ValueError(message)
+
     page.request.get(f'{BASE_URL}/__kaleidoscope__/panels/{panel_id}/disable/')
 
 
 def _panel_enabled(page: Page, panel_id: str) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
+    if panel_id not in ISOLATED_PANELS:
+        message = f'panel_id must be one of {ISOLATED_PANELS}, not {panel_id!r}'
+        raise ValueError(message)
+
     page.request.get(f'{BASE_URL}/__kaleidoscope__/panels/{panel_id}/enable/')
 
 
 def _preferences_applied(page: Page, state: str, panel_id: str | None) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
+    if state not in STATES:
+        message = f'state must be one of {STATES}, not {state!r}'
+        raise ValueError(message)
+
+    if (panel_id is None) == (state == 'panel'):
+        message = f'state {state!r} does not fit panel_id {panel_id!r}'
+        raise ValueError(message)
+
     launch = page.evaluate("document.getElementById('ks-app').dataset.launch")
 
     preferences = {
@@ -78,6 +109,10 @@ def _preferences_applied(page: Page, state: str, panel_id: str | None) -> None:
 
 
 def _request_expanded(page: Page) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
     page.locator('tr', has_text='PAGE').first.click()
 
 
@@ -118,6 +153,14 @@ def _server_started() -> subprocess.Popen:
 
 
 def _shot_selected(shot: Shot, patterns: list[str]) -> bool:
+    if not isinstance(shot, Shot):
+        message = f'shot must be a Shot, not {type(shot).__name__}'
+        raise TypeError(message)
+
+    if not isinstance(patterns, list):
+        message = f'patterns must be a list, not {type(patterns).__name__}'
+        raise TypeError(message)
+
     if not patterns:
         return True
 
@@ -125,6 +168,14 @@ def _shot_selected(shot: Shot, patterns: list[str]) -> bool:
 
 
 def _shot_taken(page: Page, shot: Shot) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
+    if not isinstance(shot, Shot):
+        message = f'shot must be a Shot, not {type(shot).__name__}'
+        raise TypeError(message)
+
     if shot.isolate is not None:
         _panel_enabled(page, shot.isolate)
 
@@ -147,6 +198,10 @@ def _shot_taken(page: Page, shot: Shot) -> None:
 
 
 def _shots_captured(shots: list[Shot]) -> None:
+    if not shots:
+        message = 'shots must not be empty'
+        raise ValueError(message)
+
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         viewport = {'width': VIEWPORT_WIDTH, 'height': VIEWPORT_HEIGHT}
@@ -166,6 +221,10 @@ def _shots_captured(shots: list[Shot]) -> None:
 
 
 def _similar_revealed(page: Page) -> None:
+    if not isinstance(page, Page):
+        message = f'page must be a Page, not {type(page).__name__}'
+        raise TypeError(message)
+
     _request_expanded(page)
     page.locator('div.cursor-pointer.select-none').first.click()
 
@@ -231,7 +290,7 @@ SHOTS = (
     Shot(
         name='15-request.png',
         panel='request',
-        path='/search/?q=lantern',
+        path='/search/?q=harbour',
         state='panel'
     ),
     Shot(name='16-timer.png', panel='timer', path='/books/', state='panel'),

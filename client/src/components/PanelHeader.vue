@@ -10,9 +10,9 @@ defineProps<{
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-3 sm:gap-7 pb-4 mb-6 border-b border-white/8">
+    <div class="flex flex-wrap items-center gap-3 sm:gap-7 pb-4 mb-6 border-b border-ks-divider">
         <div v-for="stat in stats" :key="stat.label" class="flex items-center gap-2">
-            <span class="opacity-40 text-[13px]">{{ stat.label }}</span>
+            <span class="text-ks-muted text-[13px]">{{ stat.label }}</span>
             <span class="font-semibold text-[13px]">{{ stat.value }}</span>
         </div>
 

@@ -11,6 +11,8 @@ from django.db.models import Model
 from django.db.models.query import QuerySet
 from django.utils.functional import LazyObject, empty
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -108,12 +110,16 @@ def _child(label: str, value: object, step: dict) -> dict:
 
 
 def _child_attribute(name: str, value: object) -> dict:
+    assert_instance(name, str, 'name')
+
     step = {'kind': StepKind.ATTR, 'name': name}
 
     return _child(name, value, step)
 
 
 def _child_item(label: str, index: int, value: object) -> dict:
+    assert_instance(label, str, 'label')
+
     if index < 0:
         message = f'a child index must not be negative: {index}'
         raise ValueError(message)
@@ -153,7 +159,7 @@ def _lazy_unwrapped(value: object) -> tuple[object, bool]:
     if not issubclass(type(value), LazyObject):
         return value, False
 
-    wrapped = value._wrapped  # ty:ignore[unresolved-attribute]
+    wrapped = value._wrapped  # ty:ignore[missing-attribute]
 
     if wrapped is empty:
         return value, True
@@ -162,6 +168,8 @@ def _lazy_unwrapped(value: object) -> tuple[object, bool]:
 
 
 def _preview_complex(value: object) -> str:
+    assert_that(_preview_simple(value) is None, 'the value has a simple preview')
+
     class_name = type(value).__name__
 
     if isinstance(value, str):
@@ -235,7 +243,7 @@ def _repr_safe(value: object) -> str:
     return text
 
 
-def _resolve_step(current: Any, step: Step) -> Any:
+def _resolve_step(current: object, step: Step) -> Any:
     if not isinstance(step, Step):
         message = f'a path is resolved one Step at a time, not {type(step).__name__}'
         raise TypeError(message)
@@ -255,7 +263,7 @@ def _resolve_step(current: Any, step: Step) -> Any:
     return _resolve_step_item(current, step.index)
 
 
-def _resolve_step_item(current: Any, index: int) -> Any:
+def _resolve_step_item(current: object, index: int) -> Any:
     if isinstance(index, bool):
         message = f'an item index must be an integer, not a bool: {index!r}'
         raise TypeError(message)
@@ -369,6 +377,8 @@ def _serialize_enum_class(value: type[enum.Enum]) -> dict:
 
 
 def _serialize_fallback(value: object) -> dict:
+    assert_that(_serialize_scalar(value) is None, 'the value has a scalar form')
+
     if _is_enum_class(value):
         return _serialize_enum_class(value)
 
@@ -398,7 +408,7 @@ def _serialize_model(value: Model) -> dict:
     truncated = 0
 
     try:
-        fields = value._meta.concrete_fields  # ty:ignore[unresolved-attribute]
+        fields = value._meta.concrete_fields  # ty:ignore[missing-attribute]
     except Exception:
         fields = []
 
@@ -435,6 +445,8 @@ def _serialize_object(value: object, attributes: dict) -> dict:
     if not isinstance(attributes, dict):
         message = f'object attributes must be a dict: {attributes!r}'
         raise TypeError(message)
+
+    assert_that(hasattr(value, '__dict__'), 'the value holds no attributes')
 
     entries = []
     truncated = 0
@@ -628,7 +640,7 @@ def preview(value: object) -> str:
     return text
 
 
-def resolve_path(root: Any, steps_raw: list) -> Any:
+def resolve_path(root: object, steps_raw: list) -> Any:
     if not isinstance(steps_raw, list):
         message = f'a path must be a list of steps: {steps_raw!r}'
         raise TypeError(message)

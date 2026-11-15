@@ -1,113 +1,29 @@
 <p align="center">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-wordmark-on-dark.svg">
-        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-wordmark-on-light.svg">
-        <img alt="kaleidoscope" src="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-wordmark-on-light.svg" width="500">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-lockup-outline-on-dark.svg">
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-lockup-outline-on-light.svg">
+        <img alt="kaleidoscope" src="https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/assets/kaleidoscope-lockup-outline-on-light.svg" width="640">
     </picture>
 </p>
 
-&nbsp;
-
 <p align="center">
-    A debug toolbar for Django.
+    <em>A debug toolbar for Django that shows what a request did.</em>
 </p>
 
 <p align="center">
-    <a href="https://github.com/braycarlson/django-kaleidoscope/actions/workflows/publish.yml"><img alt="publish" src="https://img.shields.io/github/actions/workflow/status/braycarlson/django-kaleidoscope/publish.yml?branch=main&amp;style=flat-square&amp;label=publish"></a>
-    <a href="https://pypi.org/project/django-kaleidoscope/"><img alt="pypi" src="https://img.shields.io/pypi/v/django-kaleidoscope?style=flat-square"></a>
-    <a href="https://www.python.org"><img alt="python" src="https://img.shields.io/badge/python-3.11+-blue.svg?style=flat-square"></a>
+    <a href="https://braycarlson.github.io/django-kaleidoscope/install/"><img alt="python" src="https://img.shields.io/badge/python-3.11%2B-blue.svg?style=flat-square"></a>
+    <a href="https://braycarlson.github.io/django-kaleidoscope/install/"><img alt="django" src="https://img.shields.io/badge/django-4.2%2B-blue.svg?style=flat-square"></a>
     <a href="https://github.com/braycarlson/django-kaleidoscope/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square"></a>
 </p>
 
-![SQL Queries panel](https://raw.githubusercontent.com/braycarlson/django-kaleidoscope/main/example/screenshot/03-queries-n-plus-one.png)
+<p align="center">
+    <a href="https://braycarlson.github.io/django-kaleidoscope/"><strong>Website</strong></a>
+    &middot;
+    <a href="https://braycarlson.github.io/django-kaleidoscope/overview/"><strong>Documentation</strong></a>
+    &middot;
+    <a href="https://braycarlson.github.io/django-kaleidoscope/install/"><strong>Install</strong></a>
+</p>
 
-## Overview
+<br>
 
-The kaleidoscope toolbar records what a request did and renders it as a set of panels over the page. There are twelve panels by default, covering SQL, templates, cache calls, signals, static files, settings, versions, timing, memory, the request itself, and two profilers. This is useful for finding N+1 queries, slow views, and template rendering costs during development.
-
-The toolbar installs as a single middleware and mounts into a shadow root, so the page it inspects cannot restyle it and its own stylesheet cannot reach the page.
-
-## Prerequisites
-
-- Django 4.2+
-- Python 3.11+
-- `DEBUG` must be `True`, unless `KALEIDOSCOPE_SHOW_CALLBACK` is set
-
-## Installation
-
-```
-pip install django-kaleidoscope
-```
-
-Add the app, the middleware, and your address to your Django settings:
-
-```python
-INSTALLED_APPS = [
-    'django_kaleidoscope'
-]
-
-MIDDLEWARE = [
-    'django_kaleidoscope.middleware.KaleidoscopeMiddleware'
-]
-
-INTERNAL_IPS = ['127.0.0.1']
-```
-
-The package was named `kaleidoscope` before, and settings that still use that name keep working through an alias. The `kaleidoscope.W009` check names each setting to rename before a later release removes the alias.
-
-The middleware belongs after `GZipMiddleware`. A compressed response carries a `Content-Encoding` and the injector refuses it, so a toolbar loaded first never appears. A system check reports the ordering at startup.
-
-## Configuration
-
-| Setting | Description | Default |
-|---------|-------------|---------|
-| `INTERNAL_IPS` | The addresses that see the toolbar while `DEBUG` is on. | `[]` |
-| `KALEIDOSCOPE_IGNORE_PATHS` | The path prefixes the middleware skips. | `[]` |
-| `KALEIDOSCOPE_PANELS` | The dotted paths of the panels to load, at most 64. The load order is the strip's default order. | The twelve defaults |
-| `KALEIDOSCOPE_SHOW_CALLBACK` | A dotted path to a callable taking the request, replacing the `DEBUG` and `INTERNAL_IPS` check. It may be sync or async, and is adapted to whichever the request needs. | `None` |
-
-There are nine system checks at startup, reporting a missing middleware, a middleware registered twice, a middleware ordered before `GZipMiddleware`, an empty `INTERNAL_IPS` with no callback, a panel path that will not import, a panel that is not a `Panel` subclass, a `KALEIDOSCOPE_PANELS` that is not a list, a `KALEIDOSCOPE_IGNORE_PATHS` that is not a list of path prefixes, and a setting that still names the old `kaleidoscope` module.
-
-## Panels
-
-| Panel | Description | Isolated |
-|-------|-------------|----------|
-| Timer | The wall time for the request, with its method, path, status, and whether it ran under ASGI. | |
-| Versions | The versions of the installed packages. | |
-| Request | The method, path, headers, cookies, GET and POST data, the resolver match, the session, the user, and each permission check. | |
-| SQL Queries | Each statement with its time, parameters, stack, and template lines, grouped into duplicates and N+1 candidates, with its query plan on request. | |
-| Templates | Each template rendered, including `{% extends %}` parents and `{% include %}` templates, with its duration and context. | |
-| Cache | Each `add`, `clear`, `delete`, `delete_many`, `get`, `get_many`, `get_or_set`, `has_key`, `incr`, `set`, and `set_many` call with its key, result, and time. | |
-| Static Files | The files referenced by the response, against each file the finders can see. | |
-| Signals | Each signal the request sent with its sender, receivers, time, and call site, and the receivers connected to each signal. | |
-| Settings | The resolved settings for the project. | |
-| Memory | The heap difference across the request by type, split into allocated, freed, and unchanged. | Yes |
-| Profiling | A pyinstrument call stack, rendered inline and openable in its own tab. | Yes |
-| Line Profiler | The per-line hits, time, and share of total for the resolved view. | Yes |
-
-The panels are toggled at runtime from the strip, which persists the panel order, side, active panel, and collapsed state in `localStorage`.
-
-## Example Project
-
-The `example/` directory holds a Django project written to be slow. The columns carry no `db_index`, the model properties open a query each time they are read, and the aggregates are folded in Python instead of the database. Each page names the mistakes it is making.
-
-| Page | Queries | Total |
-|------|---------|-------|
-| `/books/` | 882 | 277 ms |
-| `/search/` | 1603 | 444 ms |
-| `/authors/` | 673 | 194 ms |
-| `/reports/` | 602 | 169 ms |
-| `/customers/` | 503 | 143 ms |
-| `/orders/` | 327 | 287 ms |
-| `/` | 96 | 38 ms |
-| `/books/optimized/` | 4 | 33 ms |
-
-The `/books/optimized/` page renders the same sixty rows as `/books/` using `select_related`, `prefetch_related`, and `Count` and `Avg` annotations, which is the difference between 882 queries and 4.
-
-```
-just setup
-just reset
-just run
-```
-
-The `just screenshot` recipe captures each panel into `example/screenshot/` and accepts a filter, such as `just screenshot queries`.
+kaleidoscope is a debug toolbar for Django. Each page you open in development carries a strip of twelve panels for its SQL, templates, cache calls, signals, and profile, and the SQL panel folds a query that repeats with new parameters into one row, so an N+1 query shows up while you build the page.

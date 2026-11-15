@@ -107,6 +107,14 @@ class Command(BaseCommand):
         generator: random.Random,
         publishers: list[Publisher]
     ) -> list[Author]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if not publishers:
+            message = 'publishers must not be empty'
+            raise ValueError(message)
+
         authors = []
 
         for index in range(AUTHOR_COUNT):
@@ -131,6 +139,18 @@ class Command(BaseCommand):
         authors: list[Author],
         publishers: list[Publisher]
     ) -> list[Book]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if not authors:
+            message = 'authors must not be empty'
+            raise ValueError(message)
+
+        if not publishers:
+            message = 'publishers must not be empty'
+            raise ValueError(message)
+
         books = []
 
         for index in range(BOOK_COUNT):
@@ -153,6 +173,10 @@ class Command(BaseCommand):
         return Book.objects.bulk_create(books, batch_size=BATCH_SIZE)
 
     def _categories_created(self, generator: random.Random) -> list[Category]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
         categories = []
 
         for name in CATEGORY_NAMES:
@@ -167,6 +191,10 @@ class Command(BaseCommand):
         return Category.objects.bulk_create(categories, batch_size=BATCH_SIZE)
 
     def _customers_created(self, generator: random.Random) -> list[Customer]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
         customers = []
 
         for index in range(CUSTOMER_COUNT):
@@ -191,6 +219,14 @@ class Command(BaseCommand):
         start_year: int,
         end_year: int
     ) -> datetime.date:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if start_year > end_year:
+            message = f'start_year {start_year} must not follow end_year {end_year}'
+            raise ValueError(message)
+
         year = generator.randint(start_year, end_year)
         month = generator.randint(1, 12)
         day = generator.randint(1, 28)
@@ -204,6 +240,22 @@ class Command(BaseCommand):
         categories: list[Category],
         tags: list[Tag]
     ) -> None:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if not books:
+            message = 'books must not be empty'
+            raise ValueError(message)
+
+        if not categories:
+            message = 'categories must not be empty'
+            raise ValueError(message)
+
+        if not tags:
+            message = 'tags must not be empty'
+            raise ValueError(message)
+
         category_links = []
         tag_links = []
         category_model = Book.categories.through
@@ -229,6 +281,18 @@ class Command(BaseCommand):
         books: list[Book],
         orders: list[Order]
     ) -> list[OrderItem]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if not books:
+            message = 'books must not be empty'
+            raise ValueError(message)
+
+        if not orders:
+            message = 'orders must not be empty'
+            raise ValueError(message)
+
         items = []
 
         for _ in range(ORDER_ITEM_COUNT):
@@ -246,6 +310,14 @@ class Command(BaseCommand):
         return OrderItem.objects.bulk_create(items, batch_size=BATCH_SIZE)
 
     def _orders_created(self, generator: random.Random, customers: list[Customer]) -> list[Order]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if not customers:
+            message = 'customers must not be empty'
+            raise ValueError(message)
+
         orders = []
 
         for index in range(ORDER_COUNT):
@@ -262,11 +334,23 @@ class Command(BaseCommand):
         return Order.objects.bulk_create(orders, batch_size=BATCH_SIZE)
 
     def _prose_built(self, generator: random.Random, sentences: int) -> str:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if sentences <= 0:
+            message = f'sentences must be positive, not {sentences}'
+            raise ValueError(message)
+
         parts = [generator.choice(PROSE) for _ in range(sentences)]
 
         return ' '.join(parts)
 
     def _publishers_created(self, generator: random.Random) -> list[Publisher]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
         publishers = []
 
         for index in range(PUBLISHER_COUNT):
@@ -285,6 +369,14 @@ class Command(BaseCommand):
         return Publisher.objects.bulk_create(publishers, batch_size=BATCH_SIZE)
 
     def _reviews_created(self, generator: random.Random, books: list[Book]) -> list[Review]:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
+        if not books:
+            message = 'books must not be empty'
+            raise ValueError(message)
+
         reviews = []
 
         for _ in range(REVIEW_COUNT):
@@ -313,6 +405,10 @@ class Command(BaseCommand):
         return Tag.objects.bulk_create(tags, batch_size=BATCH_SIZE)
 
     def _title_built(self, generator: random.Random) -> str:
+        if not isinstance(generator, random.Random):
+            message = f'generator must be a Random, not {type(generator).__name__}'
+            raise TypeError(message)
+
         shape = generator.randint(0, 2)
 
         if shape == 0:

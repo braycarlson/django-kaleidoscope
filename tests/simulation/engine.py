@@ -18,6 +18,7 @@ from asgiref.sync import async_to_sync
 from django.contrib.auth.models import PermissionsMixin
 from django.core.cache import cache
 from django.db import connections
+from django.http import HttpResponseBase
 from django.template import Template
 from django.test import AsyncClient, Client
 from django.test.client import BOUNDARY, encode_multipart
@@ -34,7 +35,7 @@ from django_kaleidoscope.patch import is_patched
 from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.fuzz.strategies import json_strict_load
-from tests.simulation.fault import FaultLedger, faults_installed
+from tests.simulation.fault import FaultLedger, Faults, faults_installed
 from tests.simulation.model import CapturedExpectation, PageExpectation, ToolbarModel
 from tests.simulation.oracle import (
     body_expected,
@@ -47,6 +48,7 @@ from tests.simulation.oracle import (
     server_timing_entries,
     static_used_expected,
 )
+from tests.simulation.run import Run
 from tests.simulation.swarm import swarmed
 from tests.testapp import work
 from tests.testapp.models import Author
@@ -55,6 +57,7 @@ from tests.testapp.visibility import HEADER_HIDDEN
 from tests.testapp.work import (
     CACHE_OPERATION_NAMES,
     KINDS,
+    QUERIES_MAX,
     SERVER_TIMING_APPLICATION,
     CacheOperation,
     WorkPlan,
@@ -71,9 +74,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from django.http import HttpResponse
-
-    from tests.simulation.fault import Faults
-    from tests.simulation.run import Run
 
 
     Action = Callable[[Run], None]
@@ -208,13 +208,20 @@ class _HostOutcome:
 
 
 def _batch_query_count_max(plan: WorkPlan) -> int:
+    assert isinstance(plan, WorkPlan)
+
     if plan.linger:
-        return plan.queries + 1
+        count_max = plan.queries + 1
+        assert count_max <= QUERIES_MAX + 1
+
+        return count_max
 
     return plan.queries
 
 
 def _content_of(response: HttpResponse) -> bytes:
+    assert isinstance(response, HttpResponseBase)
+
     if getattr(response, 'streaming', False):
         return b''.join(response.streaming_content)
 
@@ -230,6 +237,10 @@ class ToolbarSimulation:
         kinds: tuple[str, ...] = KINDS,
         toggles: tuple[str, ...] = TOGGLE_PANEL_IDS,
     ) -> None:
+        assert isinstance(faults, Faults | None)
+        assert set(kinds) <= set(KINDS)
+        assert set(toggles) <= set(TOGGLE_PANEL_IDS)
+
         self.asgi = asgi
         self.faults = faults
         self.kinds = kinds
@@ -254,6 +265,11 @@ class ToolbarSimulation:
         active: dict[str, bool],
         faulted: bool,
     ) -> None:
+        assert isinstance(run, Run)
+        assert len(plans) in BATCH_SIZES
+        assert len(results) == len(plans)
+        assert set(active) == set(PANEL_IDS_DEFAULT)
+
         path_data = f'{KALEIDOSCOPE_URL_PREFIX}panels/queries/data/'
         response = async_get(self._client_ready(), path_data)
         records = json_strict_load(response.content)['requests']
@@ -288,6 +304,10 @@ class ToolbarSimulation:
             self._batch_completed_check(run, plan, result, matching)
 
     def _batch_cancelled_check(self, run: Run, plan: WorkPlan, matching: list[dict]) -> None:
+        assert isinstance(run, Run)
+        assert isinstance(plan, WorkPlan)
+        assert len(matching) <= 1
+
         run.sometimes('batch request cancelled')
 
         statuses = {STATUS_CLIENT_CLOSED_REQUEST, 500 if plan.fail else plan.status}
@@ -304,6 +324,11 @@ class ToolbarSimulation:
         result: object,
         matching: list[dict],
     ) -> None:
+        assert isinstance(run, Run)
+        assert isinstance(plan, WorkPlan)
+        assert not isinstance(result, asyncio.CancelledError)
+        assert len(matching) <= 1
+
         status_expected = 500 if plan.fail else plan.status
 
         status = getattr(result, 'status_code', None)
@@ -325,6 +350,8 @@ class ToolbarSimulation:
         run.sometimes('batch request recorded')
 
     def _batch_model_update(self, active: dict[str, bool]) -> None:
+        assert set(active) == set(PANEL_IDS_DEFAULT)
+
         if active['queries']:
             if self.model.tracking(is_ajax=True):
                 self.model.store_known = False
@@ -335,6 +362,8 @@ class ToolbarSimulation:
         self._cache_present_resync()
 
     def _batch_plan_build(self, run: Run) -> WorkPlan:
+        assert isinstance(run, Run)
+
         rng = run.rng
         self._token_index += 1
         operations = []
@@ -365,6 +394,11 @@ class ToolbarSimulation:
         cancel_index: int | None,
         cancel_turns: int,
     ) -> tuple[list[object], list[object]]:
+        assert len(plans) in BATCH_SIZES
+        assert headers in HEADERS_AJAX
+        assert cancel_index in (None, *range(len(plans)))
+        assert cancel_turns in range(BATCH_CANCEL_TURNS_MAX + 1)
+
         client = self._client_ready()
         paths = [f'/work-async/?{plan.query_string()}' for plan in plans]
         tasks = [asyncio.ensure_future(client.get(path, headers=headers)) for path in paths]
@@ -385,6 +419,9 @@ class ToolbarSimulation:
         return list(results), list(late)
 
     def _cache_operation_build(self, rng: random.Random, present: set[str]) -> CacheOperation:
+        assert isinstance(rng, random.Random)
+        assert present <= set(CACHE_KEYS)
+
         name = rng.choice(CACHE_OPERATION_NAMES)
 
         if name == 'clear':
@@ -419,6 +456,10 @@ class ToolbarSimulation:
         return self._client
 
     def _get(self, run: Run, path: str, headers: dict[str, str] | None = None) -> HttpResponse:
+        assert isinstance(run, Run)
+        assert path.startswith('/')
+        assert isinstance(headers, dict | None)
+
         self.ledger.reset()
 
         with faults_installed(self.faults, run.rng, self.ledger):
@@ -430,6 +471,8 @@ class ToolbarSimulation:
             return client.get(path, headers=headers or {})
 
     def _plan_build(self, run: Run, *, read_body: bool, route_async: bool) -> WorkPlan:
+        assert isinstance(run, Run)
+
         rng = run.rng
         self._token_index += 1
         present = set(self.model.cache_present)
@@ -455,6 +498,10 @@ class ToolbarSimulation:
         )
 
     def _post(self, run: Run, path: str, headers: dict[str, str]) -> HttpResponse:
+        assert isinstance(run, Run)
+        assert path.startswith('/')
+        assert isinstance(headers, dict)
+
         self.ledger.reset()
 
         with faults_installed(self.faults, run.rng, self.ledger):
@@ -466,6 +513,8 @@ class ToolbarSimulation:
             return client.post(path, data=FORM_FIELDS, headers=headers)
 
     def _queries_captured_expected(self, outcome: _HostOutcome) -> int | None:
+        assert isinstance(outcome, _HostOutcome)
+
         if not outcome.visible:
             return None
 
@@ -484,6 +533,8 @@ class ToolbarSimulation:
         return outcome.plan.queries
 
     def _cache_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         calls = [(call['method'], call['hit']) for call in data['calls']]
         hits = sum(1 for _, hit in calls if hit)
 
@@ -500,6 +551,9 @@ class ToolbarSimulation:
         )
 
     def _data_check(self, panel_id: str, data: dict) -> None:
+        assert panel_id in PANEL_IDS_DEFAULT
+        assert isinstance(data, dict)
+
         checkers = {
             'cache': self._cache_data_check,
             'queries': self._queries_data_check,
@@ -517,6 +571,8 @@ class ToolbarSimulation:
             checker(data)
 
     def _host_body_check(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         plan = outcome.plan
         failed = plan.fail or outcome.view_faulted
         status_expected = 500 if failed else plan.status
@@ -547,6 +603,8 @@ class ToolbarSimulation:
         )
 
     def _host_headers_check(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         response = outcome.response
         failed = outcome.plan.fail or outcome.view_faulted
         timing = response.get(HEADER_SERVER_TIMING, '')
@@ -580,6 +638,9 @@ class ToolbarSimulation:
             check(length == len(outcome.content), 'Content-Length disagrees with the body')
 
     def _host_request(self, run: Run, *, hidden: bool, is_ajax: bool, method: str) -> _HostOutcome:
+        assert isinstance(run, Run)
+        assert method in ('GET', 'POST')
+
         route_async = self.asgi and run.rng.random() < ASYNC_ROUTE_CHANCE
         read_body = method == 'POST' and not route_async and run.rng.random() < 0.5
         plan = self._plan_build(run, read_body=read_body, route_async=route_async)
@@ -627,6 +688,9 @@ class ToolbarSimulation:
         return outcome
 
     def _host_sometimes(self, run: Run, outcome: _HostOutcome) -> None:
+        assert isinstance(run, Run)
+        assert isinstance(outcome, _HostOutcome)
+
         injected = shell_text().encode() in outcome.content
         captured = self._queries_captured_expected(outcome) is not None
         calls = self.model.cache_calls or []
@@ -677,6 +741,8 @@ class ToolbarSimulation:
         run.sometimes(f'kind {outcome.plan.kind}', condition=not outcome.plan.fail)
 
     def _model_cache_update(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         calls: list[tuple[str, bool]] | None
 
         if self.ledger.any_fired('database'):
@@ -700,6 +766,8 @@ class ToolbarSimulation:
         self.model.cache_calls_push(calls, is_ajax=outcome.is_ajax)
 
     def _model_page_update(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         page = PageExpectation(
             method=outcome.method,
             path=outcome.path,
@@ -720,6 +788,8 @@ class ToolbarSimulation:
             self._model_static_update(outcome)
 
     def _model_static_update(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         response = outcome.response
 
         if getattr(response, 'streaming', False):
@@ -734,6 +804,8 @@ class ToolbarSimulation:
         self.model.static_used = static_used_expected(content, response.charset)
 
     def _model_templates_update(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         self.model.templates_seen = True
 
         if self.ledger.panel_fired('templates', 'process_request', position='before'):
@@ -754,6 +826,8 @@ class ToolbarSimulation:
         self._templates_token = outcome.plan.token
 
     def _model_update(self, outcome: _HostOutcome) -> None:
+        assert isinstance(outcome, _HostOutcome)
+
         self._model_cache_update(outcome)
 
         if not outcome.visible:
@@ -776,6 +850,9 @@ class ToolbarSimulation:
             self._model_page_update(outcome)
 
     def _panel_data_fetch(self, run: Run, panel_id: str) -> None:
+        assert isinstance(run, Run)
+        assert panel_id in PANEL_IDS_DEFAULT
+
         response = self._get(run, f'{KALEIDOSCOPE_URL_PREFIX}panels/{panel_id}/data/')
         body = json_strict_load(response.content)
 
@@ -797,6 +874,8 @@ class ToolbarSimulation:
         self._data_check(panel_id, body)
 
     def _queries_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         requests = data['requests']
         queries = [query for request in requests for query in request['queries']]
         counter = collections.Counter(query['sql'] for query in queries)
@@ -835,6 +914,8 @@ class ToolbarSimulation:
         check(actual == self.model.store, f'queries store {actual!r} != model {self.model.store!r}')
 
     def _request_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         page = self.model.page_request
 
         if page is None:
@@ -848,6 +929,8 @@ class ToolbarSimulation:
         check(data['view']['func'] == page.view, 'the request view disagrees')
 
     def _settings_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         text = json.dumps(data)
 
         for canary in CANARIES:
@@ -856,6 +939,8 @@ class ToolbarSimulation:
         check(MASKED_VALUE in text, 'the settings panel masked nothing')
 
     def _signals_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         sends = data['sends']
         durations = [send['duration_ms'] for send in sends]
 
@@ -867,6 +952,8 @@ class ToolbarSimulation:
         check(durations == sorted(durations, reverse=True), 'the sends are not slowest first')
 
     def _static_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         if self.model.static_used is None:
             return
 
@@ -876,6 +963,8 @@ class ToolbarSimulation:
         )
 
     def _templates_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         if not self.model.templates_seen:
             check(data == {}, f'the templates panel shows a page it never saw: {data!r}')
 
@@ -901,6 +990,8 @@ class ToolbarSimulation:
             )
 
     def _timer_data_check(self, data: dict) -> None:
+        assert isinstance(data, dict)
+
         page = self.model.page_timer
 
         if page is None:
@@ -914,6 +1005,9 @@ class ToolbarSimulation:
         check(data['asgi'] is self.asgi, 'the timer server kind disagrees')
 
     def _timing_metrics_check(self, outcome: _HostOutcome, entries: list[str]) -> None:
+        assert isinstance(outcome, _HostOutcome)
+        assert isinstance(entries, list)
+
         count = self._queries_captured_expected(outcome)
         queries_entries = [entry for entry in entries if entry.startswith('queries_sql_count;')]
         queries_faulted = self.ledger.panel_fired('queries', 'get_server_timing')
@@ -946,6 +1040,9 @@ class ToolbarSimulation:
         asgi: bool = False,
         faults: Faults | None = None,
     ) -> tuple[ToolbarSimulation, tuple[Action, ...]]:
+        assert isinstance(rng, random.Random)
+        assert isinstance(faults, Faults | None)
+
         kinds = swarmed(KINDS, rng)
         toggles = swarmed(TOGGLE_PANEL_IDS, rng)
         simulation = cls(asgi=asgi, faults=faults, kinds=kinds, toggles=toggles)
@@ -968,6 +1065,8 @@ class ToolbarSimulation:
             yield
 
     def setup(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         cache.clear()
 
         for index in range(3):
@@ -1014,12 +1113,18 @@ class ToolbarSimulation:
         )
 
     def ajax_request(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         self._host_request(run, hidden=False, is_ajax=True, method='GET')
 
     def form_post(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         self._host_request(run, hidden=False, is_ajax=run.rng.random() < 0.3, method='POST')
 
     def hidden_request(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         outcome = self._host_request(run, hidden=True, is_ajax=run.rng.random() < 0.5, method='GET')
 
         run.sometimes(
@@ -1028,6 +1133,8 @@ class ToolbarSimulation:
         )
 
     def ignored_request(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         headers = dict(run.rng.choice(HEADERS_PAGE + HEADERS_AJAX))
         response = self._get(run, '/ignored/', headers)
 
@@ -1038,6 +1145,8 @@ class ToolbarSimulation:
         run.sometimes('ignored request untouched')
 
     def invariant_every_panel_answers(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         for panel_id in PANEL_IDS_DEFAULT:
             self._panel_data_fetch(run, panel_id)
 
@@ -1107,9 +1216,13 @@ class ToolbarSimulation:
             )
 
     def invariant_panels_match_model(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         self.toolbar_panels(run)
 
     def overlapping_requests(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         rng = run.rng
         plans = tuple(self._batch_plan_build(run) for _ in range(rng.choice(BATCH_SIZES)))
         cancel_index = rng.randrange(len(plans)) if rng.random() < BATCH_CANCEL_CHANCE else None
@@ -1143,14 +1256,20 @@ class ToolbarSimulation:
         )
 
     def page_request(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         self._host_request(run, hidden=False, is_ajax=False, method='GET')
 
     def toolbar_data(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         panel_id = run.rng.choice(PANEL_IDS_DEFAULT)
 
         self._panel_data_fetch(run, panel_id)
 
     def toolbar_garbage(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         path = run.rng.choice(PATHS_GARBAGE)
         response = self._get(run, f'{KALEIDOSCOPE_URL_PREFIX}{path}')
 
@@ -1162,6 +1281,8 @@ class ToolbarSimulation:
         run.sometimes('toolbar garbage refused')
 
     def toolbar_panels(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         response = self._get(run, f'{KALEIDOSCOPE_URL_PREFIX}panels/')
 
         check(response.status_code == 200, f'the panel list answered {response.status_code}')
@@ -1181,6 +1302,8 @@ class ToolbarSimulation:
                 check(panel['summary'] == '', f'{panel["id"]} summary hid a fault')
 
     def toolbar_queries_action(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         action = run.rng.choice(QUERY_ACTIONS)
         response = self._get(run, f'{KALEIDOSCOPE_URL_PREFIX}panels/queries/action/{action}/')
 
@@ -1205,6 +1328,8 @@ class ToolbarSimulation:
                 self.model.track_page = True
 
     def toolbar_static(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         filename, status = run.rng.choice(STATIC_FILES)
         response = self._get(run, f'{KALEIDOSCOPE_URL_PREFIX}static/{filename}')
 
@@ -1213,6 +1338,8 @@ class ToolbarSimulation:
         run.sometimes('toolbar static served', condition=status == 200)
 
     def toolbar_template_value(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         path = run.rng.choice(TEMPLATE_VALUE_PATHS)
         index = run.rng.choice(TEMPLATE_VALUE_INDEXES)
         query = urlencode({'path': path, 'template': index})
@@ -1239,6 +1366,8 @@ class ToolbarSimulation:
         run.sometimes(f'template value {status}')
 
     def toolbar_toggle(self, run: Run) -> None:
+        assert isinstance(run, Run)
+
         panel_id = run.rng.choice(self.toggles)
         enabled = not self.model.panels_enabled[panel_id]
 

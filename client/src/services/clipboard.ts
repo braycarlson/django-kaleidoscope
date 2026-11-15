@@ -1,4 +1,8 @@
+import { assert } from '../assert';
+
 function clipboard_fallback(text: string): Promise<void> {
+    assert(typeof text === 'string', 'the clipboard text is not a string');
+
     const area = document.createElement('textarea');
 
     area.value = text;
@@ -30,6 +34,8 @@ function clipboard_of(): Clipboard | undefined {
 }
 
 export function clipboard_write(text: string): Promise<void> {
+    assert(typeof text === 'string', 'the clipboard text is not a string');
+
     const clipboard = clipboard_of();
 
     if (clipboard === undefined) return clipboard_fallback(text);

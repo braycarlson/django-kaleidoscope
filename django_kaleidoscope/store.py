@@ -20,8 +20,10 @@ from django.template.base import Node, TokenType
 from sqlparse import tokens
 from sqlparse.lexer import tokenize
 
+from django_kaleidoscope.assertion import assert_instance, assert_that
+
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection
     from types import FrameType
     from typing import Any, Callable
 
@@ -128,7 +130,7 @@ def _params_reprlib() -> reprlib.Repr:
     return instance
 
 
-def _params_text(params: Any) -> str | None:
+def _params_text(params: object) -> str | None:
     if params is None:
         return None
 
@@ -193,8 +195,8 @@ def _queries_listed(
 
 
 def _query_record(
-    sql: str,
-    params: Any,
+    sql: object,
+    params: object,
     *,
     context: dict,
     duration_ns: int,
@@ -264,7 +266,9 @@ def _rows_counted(context: dict) -> int | None:
     return rows
 
 
-def _sql_formatted(context: dict, sql: str, params: Any) -> str:
+def _sql_formatted(context: dict, sql: object, params: object) -> str:
+    assert_instance(context, dict, 'context')
+
     try:
         formatted = context['connection'].ops.last_executed_query(context['cursor'], sql, params)
     except Exception:
@@ -289,10 +293,14 @@ def _sql_normalized(sql: str) -> str:
 
 @functools.lru_cache(maxsize=_NORMALIZED_CACHE_SIZE)
 def _sql_normalized_cached(sql: str) -> str:
+    assert_that(len(sql) <= _NORMALIZED_CACHE_LENGTH_MAX, 'the statement is too long to cache')
+
     return _sql_normalized_uncached(sql)
 
 
 def _sql_normalized_uncached(sql: str) -> str:
+    assert_instance(sql, str, 'sql')
+
     parts: list[str] = []
 
     for token_type, value in tokenize(sql):
@@ -360,6 +368,8 @@ def _stack_listed(stack: tuple[tuple[str, str, int], ...]) -> list[dict]:
 
 
 def _template_frame(frame: FrameType) -> tuple[str, int, str] | None:
+    assert_that(hasattr(frame, 'f_locals'), 'the frame carries no locals')
+
     node = frame.f_locals.get('self')
     origin = getattr(node, 'origin', None)
     token = getattr(node, 'token', None)
@@ -403,6 +413,8 @@ def _text_bounded(text: str, length_max: int) -> str:
 
 
 def _token_text(token: object) -> str:
+    assert_that(token is not None, 'the token is missing')
+
     contents = str(getattr(token, 'contents', ''))
     token_type = getattr(token, 'token_type', None)
 
@@ -429,7 +441,16 @@ class CaptureDispatcher:
     def __init__(self) -> None:
         self.depth = 0
 
-    def __call__(self, execute: Callable, sql: str, params: Any, many: bool, context: dict) -> Any:
+    def __call__(
+        self,
+        execute: Callable,
+        sql: object,
+        params: object,
+        many: bool,
+        context: dict,
+    ) -> Any:
+        assert_instance(context, dict, 'context')
+
         capture = _capture_active.get()
 
         if capture is None:
@@ -448,11 +469,13 @@ class QueryCapture:
     def __call__(
         self,
         execute: Callable,
-        sql: str,
-        params: Any,
+        sql: object,
+        params: object,
         many: bool,
         context: dict,
     ) -> Any:
+        assert_instance(context, dict, 'context')
+
         if self._detached:
             return execute(sql, params, many, context)
 
@@ -469,13 +492,16 @@ class QueryCapture:
 
     def _record(
         self,
-        sql: str,
-        params: Any,
+        sql: object,
+        params: object,
         *,
         context: dict,
         duration_ns: int,
         many: bool,
     ) -> None:
+        assert_instance(context, dict, 'context')
+        assert_that(duration_ns >= 0, 'the duration is negative')
+
         if len(self.queries) >= QUERIES_PER_REQUEST_MAX:
             return
 
@@ -671,7 +697,9 @@ def _similar_groups(queries: list[dict]) -> dict[str, dict]:
     return {normalized: group for normalized, group in groups.items() if group['count'] > 1}
 
 
-def _summary(requests: Iterable[CapturedRequest]) -> dict:
+def _summary(requests: Collection[CapturedRequest]) -> dict:
+    assert_that(len(requests) <= REQUESTS_STORED_MAX, 'the requests exceed the stored maximum')
+
     query_count = 0
     query_time = 0.0
     request_count = 0

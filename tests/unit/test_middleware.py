@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import html
+import json
+import re
 
 import pytest
 
@@ -12,13 +15,14 @@ from asgiref.sync import async_to_sync, sync_to_async
 from django.core.cache import cache
 from django.db import connection, connections
 from django.http import HttpResponse
-from django.test import AsyncClient, AsyncRequestFactory, Client, override_settings
+from django.test import AsyncClient, AsyncRequestFactory, Client, RequestFactory, override_settings
 
 from django_kaleidoscope import middleware as middleware_module
 from django_kaleidoscope.injector import HEADER_REQUEST_ID, HEADER_SERVER_TIMING
 from django_kaleidoscope.middleware import STATUS_CLIENT_CLOSED_REQUEST, KaleidoscopeMiddleware
 from django_kaleidoscope.panels.cache import CachePanel
 from django_kaleidoscope.panels.timer import TimerPanel
+from django_kaleidoscope.registry import DEFAULT_PANELS
 from django_kaleidoscope.router import KALEIDOSCOPE_URL_PREFIX
 
 from tests.testapp import panels as recording
@@ -26,6 +30,7 @@ from tests.testapp.models import Author
 from tests.toolbar import (
     HEADERS_AJAX,
     HEADERS_HIDDEN,
+    PANEL_IDS_DEFAULT,
     async_get,
     json_read,
     panel_data,
@@ -35,7 +40,6 @@ from tests.toolbar import (
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
-    from django.test import RequestFactory
 
     from django_kaleidoscope.panel import Panel
 
@@ -53,6 +57,8 @@ class _HopRecorder:
         self.functions: list[object] = []
 
     def sync_to_async(self, function: object, **keywords: object) -> object:
+        assert callable(function)
+
         self.functions.append(function)
 
         return sync_to_async(function, **keywords)  # ty:ignore[invalid-argument-type]
@@ -86,6 +92,8 @@ async def _view_plain_async(request: HttpRequest) -> HttpResponse:
 
 @pytest.mark.django_db
 def test_page_request_carries_the_shell_and_a_request_id(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/plain/')
     content = response.content.decode()
 
@@ -97,7 +105,29 @@ def test_page_request_carries_the_shell_and_a_request_id(toolbar_client: Client)
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize('panels', [DEFAULT_PANELS, PANELS_THREAD_RECORDING])
+def test_the_shell_names_each_panel_the_registry_lists(
+    panels: tuple[str, ...],
+    toolbar_client: Client,
+) -> None:
+    assert len(panels) > 0
+    assert isinstance(toolbar_client, Client)
+
+    with override_settings(KALEIDOSCOPE_PANELS=panels):
+        content = toolbar_client.get('/plain/').content.decode()
+        listed = [panel['id'] for panel in panels_listed(toolbar_client)]
+
+    match = re.search(r'data-panels="([^"]*)"', content)
+
+    assert match is not None
+    assert len(listed) == len(panels)
+    assert json.loads(html.unescape(match.group(1))) == listed
+
+
+@pytest.mark.django_db
 def test_ajax_request_carries_a_request_id_but_no_shell(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/plain/', headers=HEADERS_AJAX)
 
     assert shell_text() not in response.content.decode()
@@ -106,6 +136,8 @@ def test_ajax_request_carries_a_request_id_but_no_shell(toolbar_client: Client) 
 
 @pytest.mark.django_db
 def test_ignored_path_is_left_untouched(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/ignored/')
 
     assert shell_text() not in response.content.decode()
@@ -115,7 +147,34 @@ def test_ignored_path_is_left_untouched(toolbar_client: Client) -> None:
 
 
 @pytest.mark.django_db
+def test_an_ignore_prefix_matches_the_path_below_the_script_name(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
+    response = toolbar_client.get('/ignored/', SCRIPT_NAME='/app')
+
+    assert '__kaleidoscope__' not in response.content.decode()
+    assert HEADER_REQUEST_ID not in response
+
+
+@pytest.mark.django_db
+def test_a_project_under_a_script_name_serves_the_toolbar_below_it(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
+    script_path = f'{KALEIDOSCOPE_URL_PREFIX}static/kaleidoscope.js'
+    page = toolbar_client.get('/plain/', SCRIPT_NAME='/app')
+    listed = toolbar_client.get(f'{KALEIDOSCOPE_URL_PREFIX}panels/', SCRIPT_NAME='/app')
+    script = toolbar_client.get(script_path, SCRIPT_NAME='/app')
+    panel_ids = [panel['id'] for panel in json_read(listed)['panels']]
+
+    assert 'src="/app/__kaleidoscope__/static/kaleidoscope.js"' in page.content.decode()
+    assert panel_ids == list(PANEL_IDS_DEFAULT)
+    assert script.status_code == 200
+
+
+@pytest.mark.django_db
 def test_hidden_request_is_left_untouched(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/plain/', headers=HEADERS_HIDDEN)
 
     assert shell_text() not in response.content.decode()
@@ -124,6 +183,8 @@ def test_hidden_request_is_left_untouched(toolbar_client: Client) -> None:
 
 
 def test_hidden_request_finds_no_toolbar_endpoint(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     paths = (
         f'{KALEIDOSCOPE_URL_PREFIX}panels/',
         f'{KALEIDOSCOPE_URL_PREFIX}panels/queries/data/',
@@ -155,6 +216,9 @@ def test_request_kind_follows_the_browser_headers(
     headers: dict[str, str],
     is_ajax: bool,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert isinstance(headers, dict)
+
     toolbar_client.get('/work/?queries=1', headers=headers)
 
     requests = panel_data(toolbar_client, 'queries')['requests']
@@ -169,6 +233,8 @@ def test_a_raising_show_callback_hides_the_toolbar_instead_of_failing_the_page(
     toolbar_client: Client,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/plain/')
 
     assert response.status_code == 200
@@ -187,6 +253,11 @@ def test_a_panel_that_raises_never_changes_the_host_response(
     method_name: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(toolbar_client, Client)
+    assert hasattr(CachePanel, method_name)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     def broken(*arguments: object) -> None:
         _ = arguments
         message = f'{method_name} is broken'
@@ -208,6 +279,8 @@ def test_a_panel_that_raises_never_changes_the_host_response(
 def test_disabling_the_queries_panel_mid_request_leaks_no_execute_wrapper(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     middleware: KaleidoscopeMiddleware
 
     def get_response(request: HttpRequest) -> HttpResponse:
@@ -232,6 +305,8 @@ def test_disabling_the_queries_panel_mid_request_leaks_no_execute_wrapper(
 def test_enabling_an_isolated_panel_mid_request_still_finishes_the_others(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     middleware: KaleidoscopeMiddleware
 
     def get_response(request: HttpRequest) -> HttpResponse:
@@ -305,6 +380,8 @@ def test_server_timing_reports_this_request_and_not_the_whole_store(
     toolbar_client: Client,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     _ = library
     page = toolbar_client.get('/work/?queries=5&distinct=3')
     ajax = toolbar_client.get('/work/?queries=1', headers=HEADERS_AJAX)
@@ -316,6 +393,8 @@ def test_server_timing_reports_this_request_and_not_the_whole_store(
 
 @pytest.mark.django_db
 def test_server_timing_keeps_the_header_the_view_set(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/work/?timing=1&queries=1')
     header = response[HEADER_SERVER_TIMING]
 
@@ -325,6 +404,8 @@ def test_server_timing_keeps_the_header_the_view_set(toolbar_client: Client) -> 
 
 @pytest.mark.django_db
 def test_async_page_request_carries_the_shell(toolbar_client_async: AsyncClient) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     response = async_get(toolbar_client_async, '/plain/')
     content = response.content.decode()
 
@@ -337,6 +418,8 @@ def test_async_server_captures_the_queries_of_a_sync_view(
     toolbar_client_async: AsyncClient,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     _ = library
 
     async_get(toolbar_client_async, '/work/?queries=4&distinct=2')
@@ -353,6 +436,8 @@ def test_async_server_captures_the_queries_of_an_async_view(
     toolbar_client_async: AsyncClient,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     _ = library
     page = async_get(toolbar_client_async, '/async/')
     response = async_get(toolbar_client_async, f'{KALEIDOSCOPE_URL_PREFIX}panels/queries/data/')
@@ -505,6 +590,8 @@ def test_a_task_that_outlives_its_request_never_adds_to_the_cache_calls() -> Non
 
 @pytest.mark.django_db
 def test_async_server_reports_its_timer_as_asgi(toolbar_client_async: AsyncClient) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     async_get(toolbar_client_async, '/plain/')
 
     response = async_get(toolbar_client_async, f'{KALEIDOSCOPE_URL_PREFIX}panels/timer/data/')
@@ -517,6 +604,8 @@ def test_async_server_collects_templates_and_cache_calls(
     toolbar_client_async: AsyncClient,
     library: list[Author],
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     _ = library
 
     async_get(toolbar_client_async, '/work/?templates=2&cache=set:alpha,get:alpha')
@@ -530,6 +619,8 @@ def test_async_server_collects_templates_and_cache_calls(
 
 @pytest.mark.django_db
 def test_toolbar_requests_are_never_captured(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     toolbar_client.get('/plain/')
     panels_listed(toolbar_client)
     panel_data(toolbar_client, 'timer')
@@ -543,6 +634,8 @@ def test_toolbar_requests_are_never_captured(toolbar_client: Client) -> None:
 def test_async_hidden_and_ignored_requests_are_left_untouched(
     toolbar_client_async: AsyncClient,
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     hidden = async_get(toolbar_client_async, '/plain/', headers=dict(HEADERS_HIDDEN))
     ignored = async_get(toolbar_client_async, '/ignored/')
 
@@ -557,6 +650,9 @@ def test_a_malformed_ignore_list_never_breaks_a_page(
     toolbar_client: Client,
     ignore_paths: object,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert not isinstance(ignore_paths, list | tuple)
+
     with override_settings(KALEIDOSCOPE_IGNORE_PATHS=ignore_paths):
         response = toolbar_client.get('/plain/')
 
@@ -569,6 +665,8 @@ def test_a_malformed_ignore_list_never_breaks_a_page(
 def test_an_ignore_list_with_a_stray_entry_still_ignores_its_prefixes(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = toolbar_client.get('/ignored/')
 
     assert response.status_code == 200
@@ -588,6 +686,8 @@ def test_a_panel_that_follows_the_view_runs_on_the_thread_of_the_view(
     path: str,
     following_on_loop: bool,
 ) -> None:
+    assert path.startswith('/')
+
     recording.thread_events.clear()
 
     with override_settings(KALEIDOSCOPE_PANELS=PANELS_THREAD_RECORDING):
@@ -609,6 +709,9 @@ def test_the_profile_of_an_asgi_page_holds_the_work_of_its_view(
     toolbar_client_async: AsyncClient,
     path: str,
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+    assert path.startswith('/spin')
+
     async_get(toolbar_client_async, f'{KALEIDOSCOPE_URL_PREFIX}panels/profiling/enable/')
     async_get(toolbar_client_async, path, headers=dict(HEADERS_PAGE))
 
@@ -621,6 +724,8 @@ def test_the_profile_of_an_asgi_page_holds_the_work_of_its_view(
 def test_the_line_profile_of_an_async_view_under_asgi_times_its_lines(
     toolbar_client_async: AsyncClient,
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+
     path_data = f'{KALEIDOSCOPE_URL_PREFIX}panels/line_profiling/data/'
 
     async_get(toolbar_client_async, f'{KALEIDOSCOPE_URL_PREFIX}panels/line_profiling/enable/')
@@ -641,6 +746,9 @@ def test_an_asgi_page_whose_panels_all_follow_the_view_never_hops_to_a_worker(
     toolbar_client_async: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(toolbar_client_async, AsyncClient)
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     recorder = _HopRecorder()
 
     async_get(toolbar_client_async, f'{KALEIDOSCOPE_URL_PREFIX}panels/profiling/enable/')
@@ -665,6 +773,8 @@ def test_a_middleware_refuses_something_that_is_not_a_request() -> None:
 def test_an_asgi_page_refuses_loop_panels_from_outside_the_active_set(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(middleware_module, '_panels_on_loop', _panels_on_loop_stranger)
     middleware = KaleidoscopeMiddleware(_view_plain_async)
     request = AsyncRequestFactory().get('/plain/', headers=dict(HEADERS_PAGE))

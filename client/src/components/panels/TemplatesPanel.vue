@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, h, watch } from 'vue';
-import { Search } from 'lucide-vue-next';
 import CollapsibleSection from '../CollapsibleSection.vue';
 import ContextValueContainer from './ContextValueContainer.vue';
 import CopyButton from '../CopyButton.vue';
 import DataTable from '../DataTable.vue';
+import FilterInput from '../FilterInput.vue';
 import PanelHeader from '../PanelHeader.vue';
 import type { TableColumn } from '../../services/table';
 
@@ -88,7 +88,7 @@ const columns: TableColumn<TemplateEntry>[] = [
             return h('span', {
                 class: [
                     'font-mono text-[12px] overflow-hidden text-ellipsis whitespace-nowrap block max-w-[150px] sm:max-w-none',
-                    is_inline ? 'opacity-40 italic' : '',
+                    is_inline ? 'text-ks-muted italic' : '',
                 ],
                 title: name,
             }, name);
@@ -105,7 +105,7 @@ const columns: TableColumn<TemplateEntry>[] = [
                 throw new RangeError('a template duration must be a finite number: ' + value);
             }
 
-            const class_name = value >= 10 ? 'text-orange-500 font-semibold' : value >= 5 ? 'text-yellow-500' : '';
+            const class_name = value >= 10 ? 'text-ks-warning font-semibold' : value >= 5 ? 'text-ks-caution' : '';
 
             return h('span', { class: class_name }, value.toFixed(2) + ' ms');
         },
@@ -123,7 +123,7 @@ const columns: TableColumn<TemplateEntry>[] = [
         meta: { headerClass: 'w-48! hidden sm:table-cell', cellClass: 'w-48 hidden sm:table-cell' },
         cell: function(info) {
             const count = info.getValue() as number;
-            return h('span', { class: count > 0 ? '' : 'opacity-30' }, String(count));
+            return h('span', { class: count > 0 ? '' : 'text-ks-muted' }, String(count));
         },
     },
 ];
@@ -145,15 +145,7 @@ const columns: TableColumn<TemplateEntry>[] = [
             :value_copy="data.templates"
         >
             <div class="mb-4 pl-2">
-                <div class="w-full sm:w-auto relative flex items-center">
-                    <Search :size="14" class="absolute left-2.5 opacity-30" />
-                    <input
-                        v-model="text_filter"
-                        type="text"
-                        placeholder="Filter..."
-                        class="pl-8 pr-3 py-1 bg-white/5 border border-white/10 rounded-sm text-[13px] text-[#d0d0e0] outline-hidden focus:border-purple-500/50 w-full sm:w-64"
-                    >
-                </div>
+                <FilterInput v-model="text_filter" placeholder="Filter..." />
             </div>
 
             <DataTable
@@ -166,7 +158,7 @@ const columns: TableColumn<TemplateEntry>[] = [
                 <template #expanded="{ row }">
                     <div v-if="(row.context_keys || []).length" class="pt-2">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[11px] opacity-30">Context</span>
+                            <span class="text-[11px] text-ks-muted">Context</span>
                             <CopyButton :value="row.context_keys || []" :size="11" />
                         </div>
                         <div class="flex flex-wrap gap-2">
@@ -174,7 +166,7 @@ const columns: TableColumn<TemplateEntry>[] = [
                                 v-for="(key, key_index) in (row.context_keys || [])"
                                 :key="key_index + ':' + key"
                                 class="inline-block px-2 py-0.5 rounded-sm text-[12px] font-mono cursor-pointer transition-colors"
-                                :class="active_key[row._index] === key ? 'bg-purple-400/20 text-purple-200' : 'bg-white/5 hover:bg-white/10 text-gray-300'"
+                                :class="active_key[row._index] === key ? 'bg-ks-accent/20 text-ks-accent' : 'bg-ks-raised text-ks-soft hover:bg-ks-accent/10 hover:text-ks-text'"
                                 @click="key_toggle(row._index, key)"
                             >
                                 {{ key }}
@@ -185,10 +177,10 @@ const columns: TableColumn<TemplateEntry>[] = [
                             :active_key="active_key[row._index] || null"
                         />
                     </div>
-                    <div v-else class="pt-2 text-[11px] opacity-30">No context variables</div>
+                    <div v-else class="pt-2 text-[11px] text-ks-muted">No context variables</div>
                 </template>
             </DataTable>
         </CollapsibleSection>
-        <div v-else class="py-10 text-center opacity-30 italic">No templates rendered</div>
+        <div v-else class="py-10 text-center text-ks-muted italic">No templates rendered</div>
     </div>
 </template>

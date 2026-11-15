@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import functools
+import inspect
+import re
 
 import pytest
 
@@ -8,8 +10,8 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 from django.http import HttpResponse
-from django.template import Template
-from django.test import override_settings
+from django.template import Context, Template
+from django.test import Client, RequestFactory, override_settings
 from django.views import View
 from pyinstrument import Profiler
 
@@ -40,8 +42,6 @@ from tests.toolbar import HEADERS_AJAX, panel_action, panel_data, panel_toggle, 
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
-    from django.template import Context
-    from django.test import Client, RequestFactory
 
 
 RENDER_UNSPUN = Template._render
@@ -54,6 +54,9 @@ def _cache_spinning(operation: str) -> None:
 
 
 def _render_spinning(template: Template, context: Context) -> str:
+    assert isinstance(template, Template)
+    assert isinstance(context, Context)
+
     spin_for_profile(SPIN_MS)
 
     return RENDER_UNSPUN(template, context)
@@ -101,10 +104,14 @@ class _ViewClass(View):
 
 
 def _resolve_to(monkeypatch: pytest.MonkeyPatch, func: object) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert func is not None
+
     match = SimpleNamespace(func=func)
 
-    def resolve(path: str) -> SimpleNamespace:
+    def resolve(path: str, urlconf: str | None = None) -> SimpleNamespace:
         _ = path
+        _ = urlconf
 
         return match
 
@@ -145,6 +152,8 @@ def test_memory_formats_sizes_in_binary_units(size: int, expected: str) -> None:
 def test_memory_panel_reports_the_heap_difference_and_pauses_the_others(
     toolbar_client: Client,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'memory', enabled=True)
     toolbar_client.get('/work/?queries=2')
 
@@ -158,6 +167,8 @@ def test_memory_panel_reports_the_heap_difference_and_pauses_the_others(
 
 @pytest.mark.django_db
 def test_profiling_panel_captures_a_profile_of_the_page(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'profiling', enabled=True)
     toolbar_client.get('/work/?queries=10&templates=3')
 
@@ -174,6 +185,8 @@ def test_profiling_panel_captures_a_profile_of_the_page(toolbar_client: Client) 
 
 
 def test_profiling_panel_html_action_explains_an_empty_profile(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = panel_action(toolbar_client, 'profiling', 'html')
 
     assert response.status_code == 200
@@ -183,6 +196,8 @@ def test_profiling_panel_html_action_explains_an_empty_profile(toolbar_client: C
 def test_profiling_panel_survives_a_profiler_that_never_started(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = ProfilingPanel()
     context = KaleidoscopeContext()
     context.state['profiling'] = Profiler()
@@ -198,15 +213,31 @@ def test_profiling_panel_survives_a_profiler_that_never_started(
 
 
 def test_line_profiler_resolves_a_function_view(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     request = request_factory.get('/work/')
     functions = _functions_resolved(request)
 
     assert [function.__name__ for function in functions] == ['work_view']
 
 
+def test_line_profiler_resolves_the_view_of_the_request_urlconf(
+    request_factory: RequestFactory,
+) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
+    request = request_factory.get('/work/')
+    request.urlconf = 'tests.testapp.urls_alternate'
+    functions = _functions_resolved(request)
+
+    assert [function.__name__ for function in functions] == ['spin_view']
+
+
 def test_line_profiler_resolves_nothing_for_an_unknown_path(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     request = request_factory.get('/no/such/path/')
 
     assert _functions_resolved(request) == []
@@ -216,10 +247,14 @@ def test_line_profiler_resolves_the_handler_and_dispatch_of_a_class_view(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     match = SimpleNamespace(func=_ViewClass.as_view())
 
-    def resolve(path: str) -> SimpleNamespace:
+    def resolve(path: str, urlconf: str | None = None) -> SimpleNamespace:
         _ = path
+        _ = urlconf
 
         return match
 
@@ -235,14 +270,18 @@ def test_line_profiler_unwraps_a_decorated_view(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     @functools.wraps(_view_function)
     def decorated(request: HttpRequest) -> HttpResponse:
         return _view_function(request)
 
     match = SimpleNamespace(func=decorated)
 
-    def resolve(path: str) -> SimpleNamespace:
+    def resolve(path: str, urlconf: str | None = None) -> SimpleNamespace:
         _ = path
+        _ = urlconf
 
         return match
 
@@ -256,6 +295,8 @@ def test_line_profiler_unwraps_a_decorated_view(
 
 @pytest.mark.django_db
 def test_line_profiler_times_the_lines_of_the_view(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'line_profiling', enabled=True)
     toolbar_client.get('/work/?queries=3')
 
@@ -290,6 +331,10 @@ def test_path_shortened_keeps_the_tail_within_its_length(
     path: str,
     expected: str,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert len(path) > 0
+    assert len(expected) <= len(path)
+
     monkeypatch.setattr(line_profiling, 'PATH_LENGTH_MAX', 20)
 
     assert _path_shortened(path) == expected
@@ -304,6 +349,8 @@ def test_path_shortened_never_makes_a_path_longer(path: str) -> None:
 
 
 def test_memory_panel_skips_ajax_requests(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = MemoryPanel()
     context = KaleidoscopeContext(is_ajax=True)
     request = request_factory.get('/')
@@ -324,6 +371,8 @@ def test_profiling_output_failures_are_explained_in_the_output() -> None:
 
 
 def test_profiling_panel_handles_only_its_html_action(request_factory: RequestFactory) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     request = request_factory.get('/')
 
     assert ProfilingPanel().handle_action('other', request) is None
@@ -332,6 +381,8 @@ def test_profiling_panel_handles_only_its_html_action(request_factory: RequestFa
 def test_profiling_panel_keeps_its_data_when_the_profiler_kept_no_session(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = ProfilingPanel()
     profiler = SimpleNamespace(last_session=None, stop=lambda: None)
     context = KaleidoscopeContext(state={'profiling': profiler})
@@ -346,6 +397,9 @@ def test_line_profiler_resolves_nothing_for_a_class_view_without_handlers(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     view = SimpleNamespace(view_class=_ViewBare)
 
     _resolve_to(monkeypatch, view)
@@ -357,6 +411,9 @@ def test_line_profiler_rejects_a_cyclic_decorator_chain(
     monkeypatch: pytest.MonkeyPatch,
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+
     def view_cyclic(request: HttpRequest) -> HttpResponse:
         return _view_function(request)
 
@@ -371,6 +428,8 @@ def test_line_profiler_rejects_a_cyclic_decorator_chain(
 def test_line_profiler_profiles_nothing_for_a_path_without_a_view(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = LineProfilingPanel()
     context = KaleidoscopeContext()
     request = request_factory.get('/no/such/path/')
@@ -391,6 +450,8 @@ def test_line_profiler_skips_functions_that_recorded_no_lines() -> None:
 def test_line_profiler_times_a_call_chain_by_its_outermost_function(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     timings = {
         ('views.py', 1, 'dispatch'): [(2, 1, 3_000)],
         ('views.py', 5, 'get'): [(6, 1, 2_000)],
@@ -415,6 +476,8 @@ def test_path_shortened_keeps_a_short_tail_whole() -> None:
 
 @pytest.mark.django_db
 def test_profiling_panel_summarizes_its_profile_and_skips_ajax(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'profiling', enabled=True)
     toolbar_client.get('/work/?queries=2')
 
@@ -430,6 +493,8 @@ def test_profiling_panel_summarizes_its_profile_and_skips_ajax(toolbar_client: C
 
 @pytest.mark.django_db
 def test_line_profiler_summarizes_its_functions_and_skips_ajax(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'line_profiling', enabled=True)
     toolbar_client.get('/work/?queries=2')
 
@@ -453,10 +518,41 @@ def test_line_profiler_summarizes_its_functions_and_skips_ajax(toolbar_client: C
     X_FRAME_OPTIONS='DENY',
 )
 def test_profiling_panel_html_can_be_framed_by_the_toolbar_page(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     response = panel_action(toolbar_client, 'profiling', 'html')
 
     assert response.status_code == 200
     assert response['X-Frame-Options'] == 'SAMEORIGIN'
+
+
+@pytest.mark.django_db
+@override_settings(
+    MIDDLEWARE=[
+        'django.middleware.csp.ContentSecurityPolicyMiddleware',
+        'django_kaleidoscope.middleware.KaleidoscopeMiddleware',
+    ],
+    SECURE_CSP={'default-src': ["'none'"]},
+)
+def test_profiling_panel_html_keeps_a_policy_it_can_render_under(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
+    pytest.importorskip('django.middleware.csp')
+    panel_toggle(toolbar_client, 'profiling', enabled=True)
+    toolbar_client.get('/work/?queries=10&templates=3')
+
+    response = panel_action(toolbar_client, 'profiling', 'html')
+    content = response.content.decode()
+    header = response['Content-Security-Policy']
+    policy = dict(directive.strip().split(' ', 1) for directive in header.split(';'))
+
+    assert re.search(r'<script(?![^>]*\bsrc=)[^>]*>', content) is not None
+    assert re.search(r'<style\b|style="', content) is not None
+    assert "'unsafe-inline'" in policy['script-src'].split()
+    assert "'unsafe-inline'" in policy['style-src'].split()
+    assert policy['default-src'] == "'none'"
+    assert policy['frame-ancestors'] == "'self'"
+    assert 'connect-src' not in policy
 
 
 @pytest.mark.parametrize(
@@ -484,6 +580,8 @@ def test_memory_diff_subtracts_the_footprint_and_drops_unchanged_rows() -> None:
 
 @pytest.mark.django_db
 def test_memory_panel_leaves_its_own_snapshot_out_of_the_difference(toolbar_client: Client) -> None:
+    assert isinstance(toolbar_client, Client)
+
     panel_toggle(toolbar_client, 'memory', enabled=True)
     toolbar_client.get('/plain/')
 
@@ -498,6 +596,9 @@ def test_the_profile_of_an_isolated_page_holds_no_toolbar_instrumentation(
     toolbar_client: Client,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(toolbar_client, Client)
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(Template, '_render', _render_spinning)
     monkeypatch.setattr(testapp_cache, 'fault_hook', _cache_spinning)
     toolbar_client.get('/work/?templates=1&cache=get:alpha')
@@ -549,6 +650,8 @@ def test_memory_category_refuses_a_type_name_that_is_not_text() -> None:
 
 @pytest.mark.parametrize('position', ['before', 'after', 'footprint'])
 def test_memory_diff_refuses_a_summary_that_is_no_list(position: str) -> None:
+    assert position in inspect.signature(_diff_rows).parameters
+
     summaries = {'after': [], 'before': [], 'footprint': []}
     summaries[position] = ()
 
@@ -561,11 +664,16 @@ def test_memory_diff_refuses_a_summary_that_is_no_list(position: str) -> None:
     [(True, 'size must be an integer, not a bool'), (1.5, 'size must be an integer: 1.5')],
 )
 def test_memory_size_text_refuses_a_size_that_is_no_integer(size: object, pattern: str) -> None:
+    assert type(size) is not int
+    assert len(pattern) > 0
+
     with pytest.raises(TypeError, match=pattern):
         _size_text(size)  # ty:ignore[invalid-argument-type]
 
 
 def test_memory_refuses_a_heap_summary_that_is_no_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(memory.muppy, 'get_objects', _objects_none)
     monkeypatch.setattr(memory.pympler_summary, 'summarize', _summary_tuple)
 
@@ -597,6 +705,11 @@ def test_memory_panel_fails_loudly_when_its_snapshot_outweighs_the_heap(
     footprint: object,
     pattern: str,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(request_factory, RequestFactory)
+    assert callable(footprint)
+    assert len(pattern) > 0
+
     monkeypatch.setattr(memory, '_summarized', _summary_small)
     monkeypatch.setattr(memory, '_summary_footprint', footprint)
 
@@ -634,6 +747,8 @@ def test_profiling_output_refuses_a_profiler_that_renders_bytes() -> None:
 def test_profiling_panel_fails_loudly_on_a_session_that_ran_backwards(
     request_factory: RequestFactory,
 ) -> None:
+    assert isinstance(request_factory, RequestFactory)
+
     panel = ProfilingPanel()
     session = SimpleNamespace(duration=-0.5)
     profiler = SimpleNamespace(last_session=session, stop=_profiler_stopped)
@@ -686,5 +801,9 @@ def test_line_profiler_results_refuse_malformed_stats(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert isinstance(stats, SimpleNamespace)
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     with pytest.raises(error, match=pattern):
         _results_build(stats)

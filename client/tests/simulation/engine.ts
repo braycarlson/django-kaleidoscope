@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import { isDeepStrictEqual } from 'node:util';
-import { vi } from 'vitest';
+import { assert, vi } from 'vitest';
 import type { Component } from 'vue';
 import { DEBOUNCE_MS } from '../../src/constants';
 import { TEXT_ARBITRARY, texts_unsafe } from '../support/contract';
@@ -68,32 +68,47 @@ const STORAGE_GARBAGE = Object.freeze([
 const STORAGE_KEY = 'kaleidoscope_preferences';
 
 function wrapper_of(context: Context): VueWrapper {
+    assert(context.step >= 0, 'the step is negative');
+
     if (context.wrapper === null) throw new Error('the app is not mounted');
 
     return context.wrapper;
 }
 
 function internals(context: Context): AppInternals {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     return wrapper_of(context).vm as unknown as AppInternals;
 }
 
 function journal(context: Context, line: string) {
+    assert(context.step >= 0, 'the step is negative');
+    assert(line.length > 0, 'the journal line is empty');
+
     context.journal.push('step ' + context.step + ': ' + line);
 }
 
 function sometimes(context: Context, name: string, condition: boolean) {
+    assert(context.step >= 0, 'the step is negative');
+    assert((SOMETIMES_TARGETS as readonly string[]).includes(name), 'the target is unknown');
+
     const count = context.sometimes[name] ?? 0;
 
     context.sometimes[name] = condition ? count + 1 : count;
 }
 
 function width_set(width: number) {
+    assert(width > 0, 'the width is not positive');
+
     const descriptor = { configurable: true, value: width, writable: true };
 
     Object.defineProperty(window, 'innerWidth', descriptor);
 }
 
 function check(context: Context, condition: boolean, message: string) {
+    assert(context.step >= 0, 'the step is negative');
+    assert(message.length > 0, 'the check message is empty');
+
     if (condition) return;
 
     const tail = context.journal.slice(-JOURNAL_TAIL).join('\n');
@@ -103,11 +118,16 @@ function check(context: Context, condition: boolean, message: string) {
 }
 
 async function app_mount(context: Context) {
+    assert(context.step >= 0, 'the step is negative');
+
     context.wrapper = mount(context.App, { attachTo: document.body });
     await flushPromises();
 }
 
 async function click(context: Context, selector: string): Promise<boolean> {
+    assert(context.wrapper !== null, 'the app is not mounted');
+    assert(selector.length > 0, 'the selector is empty');
+
     const targets = wrapper_of(context).findAll(selector);
 
     if (targets.length === 0) return false;
@@ -123,6 +143,9 @@ async function click(context: Context, selector: string): Promise<boolean> {
 }
 
 async function deliver(context: Context, index: number) {
+    assert(context.step >= 0, 'the step is negative');
+    assert(index < context.network.pending.length, 'the index passed the pending exchanges');
+
     const exchange = context.network.pending[index];
 
     if (exchange === undefined) throw new Error('deliver was given an index with no exchange');
@@ -142,6 +165,9 @@ async function deliver(context: Context, index: number) {
 }
 
 async function settle(context: Context) {
+    assert(context.network.faults.drop === 0, 'the network drops requests while settling');
+    assert(context.network.faults.error === 0, 'the network fails requests while settling');
+
     for (let round = 0; round < SETTLE_ROUNDS_MAX; round++) {
         for (let delivered = 0; delivered < DELIVERIES_PER_ROUND_MAX; delivered++) {
             if (context.network.pending.length === 0) break;
@@ -157,6 +183,9 @@ async function settle(context: Context) {
 }
 
 async function panel_type(context: Context, inputs: DOMWrapper<Element>[]) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+    assert(inputs.length > 0, 'the panel has no inputs');
+
     const seed = context.rng.integer(0, 2 ** 30);
     const text = fc.sample(TEXT_ARBITRARY, { numRuns: 1, seed: seed })[0] ?? '';
 
@@ -167,18 +196,24 @@ async function panel_type(context: Context, inputs: DOMWrapper<Element>[]) {
 }
 
 async function action_activity(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     journal(context, 'page activity');
     window.fetch('/api/activity/' + context.step).catch(function() { return undefined; });
     await flushPromises();
 }
 
 async function action_debounce(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     journal(context, 'debounce elapses');
     vi.advanceTimersByTime(DEBOUNCE_MS);
     await flushPromises();
 }
 
 async function action_deliver(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const count = context.network.pending.length;
 
     if (count === 0) return;
@@ -189,6 +224,8 @@ async function action_deliver(context: Context) {
 }
 
 function action_external_flip(context: Context): Promise<void> {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const panel_id = context.rng.choice(PANEL_IDS);
 
     journal(context, 'another tab flips ' + panel_id);
@@ -198,10 +235,14 @@ function action_external_flip(context: Context): Promise<void> {
 }
 
 async function action_panel_close(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     await click(context, '[data-ks="panel-close"]');
 }
 
 async function action_panel_interact(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const panel = wrapper_of(context).find('[data-ks="panel"] > .overflow-y-auto');
 
     if (!panel.exists()) return;
@@ -231,18 +272,24 @@ async function action_panel_interact(context: Context) {
 }
 
 async function action_panel_select(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const clicked = await click(context, '[data-ks-panel]');
 
     sometimes(context, 'panel opened', clicked && internals(context).state === 'panel');
 }
 
 async function action_panel_toggle(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const clicked = await click(context, '[data-ks-toggle]');
 
     sometimes(context, 'toggle pressed', clicked);
 }
 
 async function action_remount(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const open = internals(context).state === 'panel';
 
     journal(context, 'remount');
@@ -252,6 +299,8 @@ async function action_remount(context: Context) {
 }
 
 async function action_reorder(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const rows = wrapper_of(context).findAll('[data-ks-row]');
 
     if (rows.length < 2) return;
@@ -270,6 +319,8 @@ async function action_reorder(context: Context) {
 }
 
 async function action_resize(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const width = context.rng.choice([420, 1280]);
 
     journal(context, 'resize to ' + width);
@@ -280,6 +331,8 @@ async function action_resize(context: Context) {
 }
 
 async function action_storage_corrupt(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const garbage = context.rng.choice(STORAGE_GARBAGE);
 
     journal(context, 'storage corrupted with ' + JSON.stringify(garbage));
@@ -292,14 +345,20 @@ async function action_storage_corrupt(context: Context) {
 }
 
 async function action_strip_close(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     await click(context, '[data-ks="collapse"], [data-ks="strip-close"]');
 }
 
 async function action_swap(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     await click(context, '[data-ks="swap"]');
 }
 
 async function action_tab_open(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const tab = wrapper_of(context).find('[data-ks="tab"]');
 
     if (!tab.exists()) return;
@@ -311,6 +370,8 @@ async function action_tab_open(context: Context) {
 }
 
 async function action_theme(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     await click(context, '[data-ks="theme"]');
 }
 
@@ -338,6 +399,8 @@ const ACTIONS_WEIGHTED: Action[] = ACTIONS.flatMap(function([action, weight]) {
 });
 
 function invariants_step(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const app = internals(context);
     const reports = vue_reports.splice(0);
     const wrapper = wrapper_of(context);
@@ -363,6 +426,8 @@ function invariants_step(context: Context) {
 }
 
 async function invariants_checkpoint(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const faults = { ...context.network.faults };
 
     context.network.faults.drop = 0;
@@ -380,9 +445,17 @@ async function invariants_checkpoint(context: Context) {
 }
 
 function invariants_settled(context: Context) {
+    assert(context.wrapper !== null, 'the app is not mounted');
+
     const app = internals(context);
     const server = context.network.server;
-    const listed = app.panels_available.map(function(panel) { return panel.id; });
+
+    const listed = app.panels_available.map(function(panel) {
+        assert(panel.id.length > 0, 'the panel has no id');
+
+        return panel.id;
+    });
+
     const listed_match = isDeepStrictEqual(listed, [...PANEL_IDS]);
 
     sometimes(context, 'activity refreshed the toolbar', listed.length > 0);
@@ -412,6 +485,11 @@ export async function simulation_run(
     step_count: number,
     faults: Faults,
 ): Promise<Record<string, number>> {
+    assert(Number.isInteger(seed), 'the seed is not an integer');
+    assert(step_count > 0, 'the step count is not positive');
+    assert(faults.drop <= 1, 'the drop probability exceeds 1');
+    assert(faults.error <= 1, 'the error probability exceeds 1');
+
     const rng = rng_create(seed);
     const network = network_create(rng, faults);
 

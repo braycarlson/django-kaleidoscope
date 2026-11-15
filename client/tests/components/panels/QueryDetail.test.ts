@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { fetch_fake_create, settled, type FetchFake } from '../../support/fetch';
@@ -26,6 +26,8 @@ interface Explaining {
 const SQL = 'select id from book where id = 1';
 
 function query_build(overrides: Partial<QueryShown> = {}): QueryShown {
+    assert(Object.keys(overrides).length <= 11, 'the overrides outnumber the query fields');
+
     return {
         duplicate_count: 0,
         many: false,
@@ -42,6 +44,8 @@ function query_build(overrides: Partial<QueryShown> = {}): QueryShown {
 }
 
 async function detail_explaining(query: QueryShown): Promise<Explaining> {
+    assert(query.sql.length > 0, 'the query has no statement');
+
     const fake = fetch_fake_create();
 
     vi.stubGlobal('fetch', fake.fetch);
@@ -63,6 +67,9 @@ async function detail_mount(
     duplicate_count: number,
     formatter_loaded: boolean,
 ): Promise<VueWrapper> {
+    assert(query.sql.length > 0, 'the query has no statement');
+    assert(duplicate_count >= 0, 'the duplicate count is negative');
+
     vi.resetModules();
 
     if (formatter_loaded) {
@@ -79,6 +86,9 @@ async function detail_mount(
 }
 
 async function detail_reported(query: QueryShown, index: number): Promise<string> {
+    assert(query.request_id.length > 0, 'the query names no request');
+    assert(Number.isFinite(index), 'the query index is not finite');
+
     vi.resetModules();
 
     const module = await import('../../../src/components/panels/QueryDetail.vue');
@@ -94,7 +104,11 @@ async function detail_reported(query: QueryShown, index: number): Promise<string
 }
 
 function sections_of(wrapper: VueWrapper): string[] {
+    assert(wrapper.exists(), 'the wrapper is unmounted');
+
     return wrapper.findAllComponents({ name: 'CollapsibleSection' }).map(function(section) {
+        assert(section.exists(), 'the section is unmounted');
+
         return String(section.props('title'));
     });
 }
@@ -149,6 +163,7 @@ describe('QueryDetail', function() {
             'Template',
             'Stack Trace',
         ]);
+
         expect(wrapper.text()).toContain('Rows60');
         expect(wrapper.text()).toContain('page/book_list.html:1');
         expect(wrapper.text()).toContain('{% for book in books %}');
@@ -172,7 +187,12 @@ describe('QueryDetail', function() {
 describe('QueryDetail formatting', function() {
     it('formats the SQL once the formatter has loaded', async function() {
         const wrapper = await detail_mount(query_build({ raw_sql: SQL }), 0, true);
-        const blocks = wrapper.findAll('pre').map(function(block) { return block.text(); });
+
+        const blocks = wrapper.findAll('pre').map(function(block) {
+            assert(block.exists(), 'the block is missing');
+
+            return block.text();
+        });
 
         expect(blocks[0]).toContain('SELECT\n');
         expect(blocks[1]).toContain('SELECT\n');
@@ -182,7 +202,12 @@ describe('QueryDetail formatting', function() {
         const long = 'SELECT ' + 'x, '.repeat(8_000) + 'y';
         const broken = 'SELECT (((';
         const wrapper = await detail_mount(query_build({ raw_sql: broken, sql: long }), 0, true);
-        const blocks = wrapper.findAll('pre').map(function(block) { return block.text(); });
+
+        const blocks = wrapper.findAll('pre').map(function(block) {
+            assert(block.exists(), 'the block is missing');
+
+            return block.text();
+        });
 
         expect(blocks[0]).toBe(long);
         expect(blocks[1]).toBe(broken);
@@ -227,6 +252,9 @@ describe('QueryDetail checks', function() {
             'TypeError: template frames must be a list: x',
         ],
     ])('refuses the query %j at index %s', async function(query, index, message) {
+        assert(query.request_id.length > 0, 'the query names no request');
+        assert(Number.isFinite(index), 'the query index is not finite');
+
         const reported = await detail_reported(query, index);
 
         expect(reported).toContain(message);
@@ -252,6 +280,7 @@ describe('QueryDetail EXPLAIN', function() {
         await settled();
 
         expect(wrapper.text()).toContain('EXPLAIN QUERY PLAN');
+        expect(wrapper.get('[data-ks="explain-command"]').text()).toBe('EXPLAIN QUERY PLAN');
         expect(wrapper.findAll('pre.ks-code-block').at(-1)?.text()).toBe('2 0 0 SCAN book');
         expect(wrapper.find('[data-ks="explain"]').exists()).toBe(false);
     });
@@ -264,7 +293,7 @@ describe('QueryDetail EXPLAIN', function() {
         await settled();
 
         expect(wrapper.text()).toContain('Seq Scan on book');
-        expect(wrapper.find('div.text-ks-faint').exists()).toBe(false);
+        expect(wrapper.find('[data-ks="explain-command"]').exists()).toBe(false);
     });
 
     it('shows the reason the server refused and lets it be asked again', async function() {

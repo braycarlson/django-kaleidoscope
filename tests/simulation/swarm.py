@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import random
+
 from typing import TYPE_CHECKING, TypeVar
 
 from tests.simulation.exceptions import SimulationBoundsError
 
 if TYPE_CHECKING:
-    import random
-
     from collections.abc import Sequence
 
 
@@ -21,6 +21,8 @@ def swarmed(
     *,
     keep_chance: float = KEEP_CHANCE_DEFAULT,
 ) -> tuple[Item, ...]:
+    assert isinstance(rng, random.Random)
+
     if not items:
         message = 'swarm needs at least one item'
         raise SimulationBoundsError(message)

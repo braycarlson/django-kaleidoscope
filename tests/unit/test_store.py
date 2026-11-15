@@ -54,6 +54,10 @@ def _captured_request_build(
     request_id: str = 'request',
     sql_texts: tuple[str, ...] = (),
 ) -> CapturedRequest:
+    assert path.startswith('/')
+    assert len(request_id) > 0
+    assert isinstance(sql_texts, tuple)
+
     queries = [
         {
             'alias': 'default',
@@ -116,6 +120,8 @@ def _queries_captured_through(query_executed: Callable[..., object]) -> list[dic
 
 @pytest.mark.django_db
 def test_capture_records_formatted_sql_raw_sql_params_alias_and_time(library: list[Author]) -> None:
+    assert len(library) > 1
+
     author = library[1]
     queries = _queries_captured(lambda: Author.objects.filter(pk=author.pk).first())
 
@@ -162,6 +168,8 @@ def test_capture_keeps_the_innermost_frames_when_the_stack_is_too_deep(
     monkeypatch: pytest.MonkeyPatch,
     library: list[Author],
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     _ = library
 
     monkeypatch.setattr(store, 'STACK_FRAMES_MAX', 2)
@@ -231,6 +239,8 @@ def test_capture_stops_recording_at_the_per_request_maximum(
     monkeypatch: pytest.MonkeyPatch,
     library: list[Author],
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     _ = library
 
     monkeypatch.setattr(store, 'QUERIES_PER_REQUEST_MAX', 3)
@@ -246,6 +256,8 @@ def test_capture_stops_recording_at_the_per_request_maximum(
 
 @pytest.mark.django_db
 def test_capture_bounds_the_parameter_and_statement_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(store, 'QUERY_PARAMS_LENGTH_MAX', 64)
     monkeypatch.setattr(store, 'QUERY_SQL_LENGTH_MAX', 128)
 
@@ -325,6 +337,8 @@ def test_store_page_load_replaces_everything_and_ajax_appends() -> None:
 
 
 def test_store_keeps_at_most_the_stored_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(store, 'REQUESTS_STORED_MAX', 4)
 
     query_store = QueryStore()
@@ -469,6 +483,9 @@ def test_capture_records_no_parameters_for_an_empty_collection(
     parameters: object,
     expected: str | None,
 ) -> None:
+    assert not parameters
+    assert expected is None
+
     capture = QueryCapture()
     context = {'connection': connection, 'cursor': None}
 
@@ -490,6 +507,9 @@ def test_capture_logs_and_skips_a_query_it_cannot_record(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    assert isinstance(caplog, pytest.LogCaptureFixture)
+
     def broken(*arguments: object, **keywords: object) -> dict:
         _ = arguments
         _ = keywords
@@ -509,6 +529,8 @@ def test_capture_logs_and_skips_a_query_it_cannot_record(
 
 
 def test_capture_stack_stops_at_the_depth_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(store, 'STACK_DEPTH_MAX', 1)
     monkeypatch.setattr(store, '_is_user_frame', lambda _filename: True)
 
@@ -585,6 +607,10 @@ def test_capture_shares_the_connection_with_a_foreign_execute_wrapper() -> None:
     seen: list[str] = []
 
     def foreign(execute: Callable, sql: str, params: object, many: bool, context: dict) -> object:
+        assert len(sql) > 0
+        assert isinstance(params, dict | list | tuple | None)
+        assert 'connection' in context
+
         seen.append(sql)
 
         return execute(sql, params, many, context)
@@ -606,6 +632,8 @@ def test_capture_shares_the_connection_with_a_foreign_execute_wrapper() -> None:
 def test_frames_refuse_a_library_directory_that_would_hide_every_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     paths = dict.fromkeys(('platlib', 'platstdlib', 'purelib'), '/usr/lib/python3')
     paths['stdlib'] = '/'
 
@@ -661,6 +689,11 @@ def test_captured_request_refuses_a_field_of_the_wrong_kind(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert field in CAPTURED_FIELDS_VALID
+    assert value is not CAPTURED_FIELDS_VALID[field]
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     fields = {**CAPTURED_FIELDS_VALID, field: value}
 
     with pytest.raises(error, match=pattern):
@@ -724,6 +757,10 @@ def test_a_query_record_refuses_a_malformed_argument(
     error: type[Exception],
     pattern: str,
 ) -> None:
+    assert len(keywords) == 1
+    assert issubclass(error, Exception)
+    assert len(pattern) > 0
+
     arguments = {
         'context': {},
         'duration_ns': 1,
@@ -891,6 +928,8 @@ def test_a_query_keeps_only_the_innermost_template_lines_up_to_the_maximum(
     monkeypatch: pytest.MonkeyPatch,
     library: list[Author],
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     _ = library
 
     monkeypatch.setattr(store, 'TEMPLATE_FRAMES_MAX', 1)
@@ -981,6 +1020,8 @@ def test_the_innermost_user_frame_is_the_code_that_asked() -> None:
 def test_no_user_frame_is_found_on_a_stack_of_library_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+
     monkeypatch.setattr(store, '_is_user_frame', lambda _filename: False)
 
     assert user_frame_innermost() is None

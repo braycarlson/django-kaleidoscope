@@ -21,8 +21,15 @@ TYPE_CLASSES = MappingProxyType({
     'string': (str,),
 })
 
+VALUE_CLASSES = (dict, float, int, list, str, type(None))
+
 
 def _node_errors(value: object, node: dict, path: str, stack: list) -> list[str]:
+    assert isinstance(value, VALUE_CLASSES)
+    assert isinstance(node, dict)
+    assert path.startswith('$')
+    assert isinstance(stack, list)
+
     types = node.get('type')
 
     if types is None:
@@ -48,6 +55,11 @@ def _node_errors(value: object, node: dict, path: str, stack: list) -> list[str]
 
 
 def _object_errors(value: dict, node: dict, path: str, stack: list) -> list[str]:
+    assert isinstance(value, dict)
+    assert isinstance(node, dict)
+    assert path.startswith('$')
+    assert isinstance(stack, list)
+
     errors = [f'{path}: missing {key!r}' for key in node.get('required', []) if key not in value]
     properties = node.get('properties', {})
     additional = node.get('additionalProperties', {})
@@ -68,6 +80,9 @@ def _object_errors(value: dict, node: dict, path: str, stack: list) -> list[str]
 
 
 def _type_matches(value: object, name: str) -> bool:
+    assert isinstance(value, VALUE_CLASSES)
+    assert name in TYPE_CLASSES
+
     if isinstance(value, bool):
         return name == 'boolean'
 
@@ -80,6 +95,9 @@ def contract_load() -> dict:
 
 
 def contract_errors(entry: dict, value: object) -> list[str]:
+    assert isinstance(entry, dict)
+    assert isinstance(value, VALUE_CLASSES)
+
     variants = entry.get('variants', [entry])
     errors_closest: list[str] | None = None
 
@@ -99,6 +117,9 @@ def contract_errors(entry: dict, value: object) -> list[str]:
 
 
 def schema_errors(value: object, schema: dict) -> list[str]:
+    assert isinstance(value, VALUE_CLASSES)
+    assert isinstance(schema, dict)
+
     errors: list[str] = []
     stack: list[tuple[object, dict, str]] = [(value, schema, '$')]
 

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.views.debug import SafeExceptionReporterFilter
 
+from django_kaleidoscope.assertion import assert_that
 from django_kaleidoscope.panel import Panel
 
 
@@ -57,6 +58,8 @@ def _setting_serialized(key: str, value: object) -> object:
     if not isinstance(key, str):
         message = f'a setting name must be text: {key!r}'
         raise TypeError(message)
+
+    assert_that(value is not _MISSING, 'the setting is missing')
 
     try:
         cleansed = _SettingsFilter().cleanse_setting(key, value)

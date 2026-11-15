@@ -25,12 +25,17 @@ FAVICON_MISSING = 'favicon.ico'
 
 class ToolbarPage:
     def __init__(self, page: Page, base_url: str) -> None:
+        assert not page.is_closed()
+        assert base_url.startswith('http://')
+
         self.base_url = base_url
         self.console_expected: list[str] = []
         self.page = page
         self.problems: list[str] = []
 
     def _console_seen(self, message: ConsoleMessage) -> None:
+        assert message.page is self.page
+
         if message.type != 'error':
             return
 
@@ -43,13 +48,19 @@ class ToolbarPage:
         self.problems.append(f'console: {message.text}')
 
     def _page_failed(self, error: Error) -> None:
+        assert isinstance(error, Exception)
+
         self.problems.append(f'page error: {error}')
 
     def open(self, path: str) -> None:
+        assert path.startswith('/')
+
         self.page.goto(self.base_url + path)
         self.page.locator('[data-ks="tab"]').wait_for()
 
     def panel_open(self, panel_id: str) -> None:
+        assert panel_id in PANEL_IDS_DEFAULT
+
         self.page.locator(f'[data-ks-panel="{panel_id}"]').click()
         self.page.locator('[data-ks="panel-title"]').wait_for()
 
@@ -99,6 +110,9 @@ def library_live(transactional_db: None) -> list[Author]:
 
 @pytest.fixture
 def toolbar(page: Page, live_server: LiveServer) -> Iterator[ToolbarPage]:
+    assert not page.is_closed()
+    assert live_server.url.startswith('http://')
+
     toolbar_page = ToolbarPage(page, live_server.url)
 
     toolbar_page.watch()
@@ -110,6 +124,9 @@ def toolbar(page: Page, live_server: LiveServer) -> Iterator[ToolbarPage]:
 
 @pytest.fixture(autouse=True)
 def toolbar_state_isolated(live_server: LiveServer, playwright: Playwright) -> None:
+    assert live_server.url.startswith('http://')
+    assert hasattr(playwright, 'request')
+
     cache.clear()
 
     request = playwright.request.new_context(base_url=live_server.url)

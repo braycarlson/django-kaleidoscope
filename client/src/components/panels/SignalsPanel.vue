@@ -105,7 +105,7 @@ const columns: TableColumn<SignalEntry>[] = [
             return h('span', { class: 'font-semibold' }, [
                 name,
                 row.receivers.length > 0
-                    ? h('span', { class: 'ml-2 opacity-30 text-[11px]' }, '(' + row.receivers.length + ')')
+                    ? h('span', { class: 'ml-2 text-ks-muted text-[11px]' }, '(' + row.receivers.length + ')')
                     : null,
             ]);
         },
@@ -117,7 +117,7 @@ const columns: TableColumn<SignalEntry>[] = [
         cell: function(info) {
             const v = info.getValue() as number;
             if (!Number.isFinite(v)) throw new RangeError('a receiver count must be finite: ' + v);
-            return h('span', { class: v > 0 ? 'text-green-500' : 'opacity-30' }, v);
+            return h('span', { class: v > 0 ? '' : 'text-ks-muted' }, v);
         },
     },
     {
@@ -125,7 +125,7 @@ const columns: TableColumn<SignalEntry>[] = [
         header: 'Module',
         meta: {
             headerClass: 'hidden sm:table-cell',
-            cellClass: 'font-mono opacity-50 overflow-hidden text-ellipsis whitespace-nowrap hidden sm:table-cell',
+            cellClass: 'font-mono text-ks-muted overflow-hidden text-ellipsis whitespace-nowrap hidden sm:table-cell',
         },
     },
 ];
@@ -150,7 +150,7 @@ const columns_sends: TableColumn<SendEntry>[] = [
         header: 'Sender',
         meta: {
             headerClass: 'hidden sm:table-cell',
-            cellClass: 'font-mono opacity-50 overflow-hidden text-ellipsis whitespace-nowrap hidden sm:table-cell',
+            cellClass: 'font-mono text-ks-muted overflow-hidden text-ellipsis whitespace-nowrap hidden sm:table-cell',
         },
     },
     {
@@ -167,7 +167,7 @@ const columns_sends: TableColumn<SendEntry>[] = [
         meta: { headerClass: 'w-24!', cellClass: 'w-24' },
         cell: function(info) {
             const value = number_finite(info.getValue(), 'send time');
-            const class_name = value >= 10 ? 'text-orange-500 font-semibold' : '';
+            const class_name = value >= 10 ? 'text-ks-warning font-semibold' : '';
 
             return h('span', { class: class_name }, value.toFixed(2) + ' ms');
         },
@@ -178,7 +178,7 @@ const columns_sends: TableColumn<SendEntry>[] = [
         meta: { headerClass: 'w-20!', cellClass: 'w-20' },
         cell: function(info) {
             const value = number_finite(info.getValue(), 'send error count');
-            const class_name = value > 0 ? 'text-red-500 font-semibold' : 'opacity-30';
+            const class_name = value > 0 ? 'text-ks-danger font-semibold' : 'text-ks-muted';
 
             return h('span', { class: class_name }, value);
         },
@@ -209,24 +209,24 @@ const columns_sends: TableColumn<SendEntry>[] = [
                 <template #expanded="{ row }">
                     <div class="pt-2">
                         <div v-if="row.site" data-ks="send-site" class="mb-3">
-                            <div class="text-[11px] opacity-30 mb-1">Sent from</div>
-                            <div class="font-mono text-[12px] text-blue-400 break-all">{{ row.site.file }}:{{ row.site.line }}</div>
-                            <div v-if="row.site.text" class="font-mono text-[11px] text-ks-muted mt-0.5 pl-2 border-l-2 border-ks-section break-all">{{ row.site.text }}</div>
+                            <div class="text-[11px] text-ks-muted mb-1">Sent from</div>
+                            <div class="font-mono text-[12px] text-ks-sky break-all">{{ row.site.file }}:{{ row.site.line }}</div>
+                            <div v-if="row.site.text" class="font-mono text-[11px] text-ks-muted mt-0.5 pl-2 border-l-2 border-ks-line break-all">{{ row.site.text }}</div>
                         </div>
                         <div v-if="row.receivers.length">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] opacity-30">Receivers</span>
+                                <span class="text-[11px] text-ks-muted">Receivers</span>
                                 <CopyButton :value="row.receivers" :size="11" />
                             </div>
                             <table class="w-full border-collapse">
                                 <tbody>
-                                    <tr v-for="(receiver, i) in row.receivers" :key="i" class="hover:bg-white/2">
-                                        <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ receiver }}</td>
+                                    <tr v-for="(receiver, i) in row.receivers" :key="i" class="hover:bg-ks-hover">
+                                        <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ receiver }}</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <div v-else class="text-[11px] opacity-30">No receivers ran</div>
+                        <div v-else class="text-[11px] text-ks-muted">No receivers ran</div>
                     </div>
                 </template>
             </DataTable>
@@ -250,18 +250,18 @@ const columns_sends: TableColumn<SendEntry>[] = [
                 <template #expanded="{ row }">
                     <div v-if="row.receivers.length" class="pt-2">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[11px] opacity-30">Receivers</span>
+                            <span class="text-[11px] text-ks-muted">Receivers</span>
                             <CopyButton :value="row.receivers" :size="11" />
                         </div>
                         <table class="w-full border-collapse">
                             <tbody>
-                                <tr v-for="(r, i) in row.receivers" :key="i" class="hover:bg-white/2">
-                                    <td class="px-2 py-1.5 text-[13px] font-mono border-t border-white/4 break-all">{{ r.path }}</td>
+                                <tr v-for="(r, i) in row.receivers" :key="i" class="hover:bg-ks-hover">
+                                    <td class="px-2 py-1.5 text-[13px] font-mono border-t border-ks-row break-all">{{ r.path }}</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div v-else class="pt-2 text-[11px] opacity-30">No receivers</div>
+                    <div v-else class="pt-2 text-[11px] text-ks-muted">No receivers</div>
                 </template>
             </DataTable>
         </CollapsibleSection>

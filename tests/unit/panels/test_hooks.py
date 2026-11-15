@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from typing import TYPE_CHECKING
-
 from django.http import HttpResponse
+from django.test import RequestFactory
 
 from django_kaleidoscope.context import KaleidoscopeContext
+from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 from django_kaleidoscope.panels.cache import CachePanel
 from django_kaleidoscope.panels.line_profiling import LineProfilingPanel
 from django_kaleidoscope.panels.memory import MemoryPanel
@@ -16,11 +16,6 @@ from django_kaleidoscope.panels.request import RequestPanel
 from django_kaleidoscope.panels.static_files import StaticFilesPanel
 from django_kaleidoscope.panels.templates import TemplatesPanel
 from django_kaleidoscope.panels.timer import TimerPanel
-
-if TYPE_CHECKING:
-    from django.test import RequestFactory
-
-    from django_kaleidoscope.panel import Panel, RequestHook, ResponseHook
 
 
 PANELS_ACTION = (ProfilingPanel, QueriesPanel, TemplatesPanel)
@@ -47,6 +42,9 @@ def test_a_request_hook_refuses_a_context_of_the_wrong_kind(
     panel_class: type[RequestHook],
     request_factory: RequestFactory,
 ) -> None:
+    assert issubclass(panel_class, RequestHook)
+    assert isinstance(request_factory, RequestFactory)
+
     panel = panel_class()
     request = request_factory.get('/')
     context: dict = {}
@@ -60,6 +58,9 @@ def test_a_response_hook_refuses_a_context_of_the_wrong_kind(
     panel_class: type[ResponseHook],
     request_factory: RequestFactory,
 ) -> None:
+    assert issubclass(panel_class, ResponseHook)
+    assert isinstance(request_factory, RequestFactory)
+
     panel = panel_class()
     request = request_factory.get('/')
     response = HttpResponse()
@@ -73,6 +74,8 @@ def test_a_response_hook_refuses_a_context_of_the_wrong_kind(
 def test_a_response_hook_refuses_a_request_of_the_wrong_kind(
     panel_class: type[ResponseHook],
 ) -> None:
+    assert issubclass(panel_class, ResponseHook)
+
     panel = panel_class()
     response = HttpResponse()
     context = KaleidoscopeContext()
@@ -86,6 +89,9 @@ def test_a_response_hook_refuses_a_response_of_the_wrong_kind(
     panel_class: type[ResponseHook],
     request_factory: RequestFactory,
 ) -> None:
+    assert issubclass(panel_class, ResponseHook)
+    assert isinstance(request_factory, RequestFactory)
+
     panel = panel_class()
     request = request_factory.get('/')
     context = KaleidoscopeContext()
@@ -99,6 +105,9 @@ def test_a_panel_refuses_an_action_that_is_not_text(
     panel_class: type[Panel],
     request_factory: RequestFactory,
 ) -> None:
+    assert issubclass(panel_class, Panel)
+    assert isinstance(request_factory, RequestFactory)
+
     panel = panel_class()
     request = request_factory.get('/')
 
@@ -108,6 +117,8 @@ def test_a_panel_refuses_an_action_that_is_not_text(
 
 @pytest.mark.parametrize('panel_class', PANELS_SERVER_TIMING)
 def test_server_timing_refuses_a_context_of_the_wrong_kind(panel_class: type[Panel]) -> None:
+    assert issubclass(panel_class, Panel)
+
     panel = panel_class()
     context: dict = {}
 

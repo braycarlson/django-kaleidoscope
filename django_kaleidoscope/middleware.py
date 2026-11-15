@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 
 from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse, HttpResponseServerError
+from django.http import HttpRequest, HttpResponse, HttpResponseBase, HttpResponseServerError
 from django.urls import Resolver404, get_resolver
 
+from django_kaleidoscope.assertion import assert_instance
 from django_kaleidoscope.context import KaleidoscopeContext
 from django_kaleidoscope.injector import ResponseInjector
 from django_kaleidoscope.registry import PanelRegistry, panels_load
@@ -47,10 +48,12 @@ def _is_ignored(request: HttpRequest) -> bool:
     if not isinstance(ignore_paths, (list, tuple)):
         return False
 
-    return any(request.path.startswith(path) for path in ignore_paths if isinstance(path, str))
+    return any(request.path_info.startswith(path) for path in ignore_paths if isinstance(path, str))
 
 
 def _panels_on_loop(request: HttpRequest, panels: list[Panel]) -> list[Panel]:
+    assert_instance(panels, list, 'panels')
+
     following = [panel for panel in panels if panel.follows_view]
 
     if not following:
@@ -88,8 +91,11 @@ class KaleidoscopeMiddleware:
         if self.async_mode:
             markcoroutinefunction(self)  # ty:ignore[invalid-argument-type]
 
-        self._injector = ResponseInjector()
-        self._registry = PanelRegistry(panels_load())
+        panels = panels_load()
+        panel_ids = tuple(panel.panel_id for panel in panels)
+
+        self._injector = ResponseInjector(panel_ids)
+        self._registry = PanelRegistry(panels)
         self._router = Router(self._registry)
         self._visibility = Visibility()
 
@@ -99,11 +105,11 @@ class KaleidoscopeMiddleware:
             raise TypeError(message)
 
         if self.async_mode:
-            return self.__acall__(request)  # ty:ignore[invalid-return-type]
+            return self.__acall__(request)  # ty:ignore[invalid-explicit-return]
 
         is_shown = self._visibility.check(request)
 
-        if request.path.startswith(KALEIDOSCOPE_URL_PREFIX):
+        if request.path_info.startswith(KALEIDOSCOPE_URL_PREFIX):
             return self._router.dispatch(request, is_shown)
 
         if not is_shown:
@@ -133,7 +139,7 @@ class KaleidoscopeMiddleware:
     async def __acall__(self, request: HttpRequest) -> HttpResponse:
         is_shown = await self._visibility.acheck(request)
 
-        if request.path.startswith(KALEIDOSCOPE_URL_PREFIX):
+        if request.path_info.startswith(KALEIDOSCOPE_URL_PREFIX):
             dispatch = sync_to_async(self._router.dispatch, thread_sensitive=True)
 
             return await dispatch(request, is_shown)
@@ -180,6 +186,10 @@ class KaleidoscopeMiddleware:
         panels_loop: list[Panel],
         panels_worker: list[Panel],
     ) -> None:
+        assert_instance(context, KaleidoscopeContext, 'context')
+        assert_instance(panels_loop, list, 'panels_loop')
+        assert_instance(panels_worker, list, 'panels_worker')
+
         if panels_worker:
             process_request = sync_to_async(self._registry.process_request, thread_sensitive=True)
 
@@ -195,6 +205,11 @@ class KaleidoscopeMiddleware:
         panels_loop: list[Panel],
         panels_worker: list[Panel],
     ) -> None:
+        assert_instance(response, HttpResponseBase, 'response')
+        assert_instance(context, KaleidoscopeContext, 'context')
+        assert_instance(panels_loop, list, 'panels_loop')
+        assert_instance(panels_worker, list, 'panels_worker')
+
         self._registry.process_response(request, response, context, panels_loop)
 
         if panels_worker:

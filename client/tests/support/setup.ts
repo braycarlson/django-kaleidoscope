@@ -1,13 +1,17 @@
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, assert, beforeEach } from 'vitest';
 import { config } from '@vue/test-utils';
 
 export const vue_reports: string[] = [];
 
 function vue_warning_report(message: string) {
+    assert(message.length > 0, 'the warning is empty');
+
     vue_reports.push('warning: ' + message);
 }
 
 function vue_error_report(error: unknown) {
+    assert(error instanceof Error, 'the thrown value is not an Error');
+
     vue_reports.push('error: ' + String(error));
 }
 

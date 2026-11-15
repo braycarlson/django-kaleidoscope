@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 
@@ -82,6 +82,8 @@ describe('use_theme', function() {
 
 describe('use_mobile', function() {
     function width_set(width: number) {
+        assert(width > 0, 'the width is not positive');
+
         const descriptor = { configurable: true, value: width, writable: true };
 
         Object.defineProperty(window, 'innerWidth', descriptor);

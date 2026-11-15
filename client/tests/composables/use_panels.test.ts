@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { defineComponent, ref, type Component } from 'vue';
+import GenericPanel from '../../src/components/panels/GenericPanel.vue';
+import { panel_ids_read, panel_registry_build } from '../../src/composables/use_panels';
+import { PANELS_MAX } from '../../src/constants';
 import { fetch_fake_create, settled } from '../support/fetch';
 
 const DUMMY = defineComponent({ template: '<div />' });
@@ -9,6 +12,18 @@ const PANELS = Object.freeze([
     { enabled: true, id: 'timer', isolate: false, summary: '12 ms', title: 'Timer' },
     { enabled: false, id: 'queries', isolate: false, summary: '0 queries', title: 'SQL Queries' },
 ]);
+
+function ids_numbered(count: number): string[] {
+    assert(Number.isInteger(count), 'the count is not an integer');
+
+    const ids: string[] = [];
+
+    for (let index = 0; index < count; index += 1) {
+        ids.push('panel_' + index);
+    }
+
+    return ids;
+}
 
 async function composable_load() {
     const fake = fetch_fake_create();
@@ -147,6 +162,10 @@ describe('use_panels metadata', function() {
         ['panels of the wrong shape', 200, { panels: [{ id: 5 }] }],
         ['a body that is not JSON', 200, 'not json'],
     ])('keeps the previous panel list after %s', async function(_name, status, body) {
+        assert(_name.length > 0, 'the case is unnamed');
+        assert(status >= 200, 'the status is below 200');
+        assert(body !== '', 'the body is empty');
+
         const { fake, panels } = await composable_load();
         const loaded = panels.panel_metadata_fetch();
 
@@ -185,6 +204,8 @@ describe('use_panels hostile answers', function() {
         [{ panels: ['timer'] }],
         [{ panels: [{ id: 'timer', title: 'Timer' }] }],
     ])('keeps its panels when the server answers %j', async function(answer) {
+        assert(answer !== '', 'the answer is empty');
+
         const { fake, panels } = await composable_load();
         const loading = panels.panel_metadata_fetch();
 
@@ -205,7 +226,11 @@ describe('use_panels partial answers', function() {
         fake.take('/panels/').resolve(200, { panels: [PANELS[0], broken] });
         await loading;
 
-        const listed = panels.panels_available.value.map(function(panel) { return panel.id; });
+        const listed = panels.panels_available.value.map(function(panel) {
+            assert(panel.id.length > 0, 'the panel has no id');
+
+            return panel.id;
+        });
 
         expect(listed).toEqual(['timer']);
     });
@@ -242,3 +267,46 @@ describe('use_panels contracts', function() {
     });
 });
 
+describe('panel_ids_read', function() {
+    it.each([
+        ['', []],
+        ['not json', []],
+        ['{"timer": true}', []],
+        ['["timer", 7, "", "timer", "headers"]', ['timer', 'headers']],
+    ])('reads the panel ids out of %j', function(raw, expected) {
+        expect(panel_ids_read(raw)).toEqual(expected);
+    });
+
+    it('reads back the ids the server writes, up to the panels a registry holds', function() {
+        const ids = ids_numbered(PANELS_MAX + 6);
+
+        expect(panel_ids_read(JSON.stringify(ids.slice(0, 3)))).toEqual(ids.slice(0, 3));
+        expect(panel_ids_read(JSON.stringify(ids))).toEqual(ids.slice(0, PANELS_MAX));
+    });
+});
+
+describe('panel_registry_build', function() {
+    it('keeps each dedicated view and gives each other panel the fallback', function() {
+        const registry = panel_registry_build(REGISTRY, ['timer', 'headers'], GenericPanel);
+
+        expect(Object.keys(registry)).toEqual(['queries', 'timer', 'headers']);
+        expect(registry['timer']).toBe(DUMMY);
+        expect(registry['queries']).toBe(DUMMY);
+        expect(registry['headers']).toBe(GenericPanel);
+    });
+
+    it('keeps a panel named like the prototype as an entry of its own', function() {
+        const registry = panel_registry_build(REGISTRY, ['__proto__'], GenericPanel);
+
+        expect(Object.hasOwn(registry, '__proto__')).toBe(true);
+        expect(Object.getPrototypeOf(registry)).toBe(Object.prototype);
+    });
+
+    it('refuses more panels than a registry holds', function() {
+        const ids = ids_numbered(PANELS_MAX + 1);
+
+        expect(function() {
+            panel_registry_build(REGISTRY, ids, GenericPanel);
+        }).toThrow('a registry names at most ' + PANELS_MAX + ' panels, not ' + (PANELS_MAX + 1));
+    });
+});

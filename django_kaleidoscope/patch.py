@@ -4,6 +4,8 @@ import threading
 
 from typing import TYPE_CHECKING
 
+from django_kaleidoscope.assertion import assert_instance
+
 if TYPE_CHECKING:
     from typing import Callable
 
@@ -47,13 +49,18 @@ def method_unpatch(owner: type, name: str) -> None:
         message = f'a patched method needs a class to live on, not {type(owner).__name__}'
         raise TypeError(message)
 
+    assert_instance(name, str, 'name')
+
     with _patch_lock:
         method = vars(owner).get(name)
+
+        if method is None:
+            return
 
         if not is_patched(method):
             return
 
-        setattr(owner, name, method.__wrapped__)  # ty:ignore[unresolved-attribute]
+        setattr(owner, name, method.__wrapped__)
 
 
 def patch_marked(wrapper: Callable) -> Callable:

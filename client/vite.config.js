@@ -1,14 +1,17 @@
+import assert from 'node:assert';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 function chunk_file_name(chunk_info) {
+    assert(!chunk_info.isEntry, 'the chunk is an entry point');
+
     if (chunk_info.name) {
         if (chunk_info.name !== 'index') {
-            return 'kaleidoscope-' + chunk_info.name + '.js';
+            return 'kaleidoscope-[name].js';
         }
     }
 
-    const modules = Object.keys(chunk_info.modules || {});
+    const modules = chunk_info.moduleIds;
 
     for (const module_path of modules) {
         if (module_path.includes('sql-formatter')) {
@@ -20,6 +23,8 @@ function chunk_file_name(chunk_info) {
 }
 
 function chunk_manual(id) {
+    assert(id.length > 0, 'the module id is empty');
+
     if (id.includes('node_modules/sql-formatter')) {
         return 'sql-formatter';
     }
