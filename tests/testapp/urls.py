@@ -13,6 +13,7 @@ urlpatterns = (
     path('async/', views.async_view, name='async'),
     path('body/', views.body_view, name='body'),
     path('color/<color:color>/', views.color_view, name='color'),
+    path('csp/', views.csp_view, name='csp'),
     path('ignored/', views.ignored_view, name='ignored'),
     path('page/', views.page_view, name='page'),
     path('plain/', views.plain_view, name='plain'),

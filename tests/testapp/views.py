@@ -29,6 +29,9 @@ if TYPE_CHECKING:
     from django.http import HttpRequest
 
 
+CSP_NONCE = 'e2e-policy-nonce'
+CSP_POLICY = f"script-src 'nonce-{CSP_NONCE}'; style-src 'nonce-{CSP_NONCE}'; connect-src 'self'"
+
 PAGE_DOCUMENT = (
     '<!DOCTYPE html><html><head><title>Plain</title></head>'
     '<body><p>plain</p></body></html>'
@@ -60,6 +63,14 @@ def color_view(request: HttpRequest, color: Color) -> HttpResponse:
     document = PAGE_DOCUMENT.replace('plain', color.name)
 
     return HttpResponse(document)
+
+
+def csp_view(request: HttpRequest) -> HttpResponse:
+    request.csp_nonce = CSP_NONCE
+    response = HttpResponse(PAGE_DOCUMENT)
+    response['Content-Security-Policy'] = CSP_POLICY
+
+    return response
 
 
 def ignored_view(request: HttpRequest) -> HttpResponse:

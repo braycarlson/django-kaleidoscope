@@ -39,6 +39,19 @@ describe('KaleidoscopeStrip', function() {
         expect(queries.attributes('aria-checked')).toBe('false');
     });
 
+    it('marks the row of each panel whose switch is off as disabled', function() {
+        const props = { panels: panels_built(), panels_disabled: { queries: true } };
+        const wrapper = mount(KaleidoscopeStrip, { props });
+
+        for (const panel of panels_built()) {
+            const row = wrapper.get(`[data-ks-panel="${panel.id}"]`);
+            const toggle = wrapper.get(`[data-ks-toggle="${panel.id}"]`);
+            const off = toggle.attributes('aria-checked') === 'false';
+
+            expect(row.attributes('aria-disabled')).toBe(String(off));
+        }
+    });
+
     it('renders every control as a button that never submits a form', function() {
         const wrapper = mount(KaleidoscopeStrip, { props: { panels: panels_built() } });
         const controls = wrapper.findAll(CONTROL_SELECTORS.join(', '));
@@ -74,6 +87,15 @@ describe('KaleidoscopeTab', function() {
         await tab.trigger('keydown', { key: 'a' });
 
         expect(wrapper.emitted('open')).toEqual([[], []]);
+    });
+
+    it('starts its accessible name with the text it shows', function() {
+        const wrapper = mount(KaleidoscopeTab);
+        const tab = wrapper.get('[data-ks="tab"]');
+        const label = tab.attributes('aria-label') ?? '';
+
+        expect(tab.text()).not.toBe('');
+        expect(label.startsWith(tab.text())).toBe(true);
     });
 });
 

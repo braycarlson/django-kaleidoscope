@@ -2,7 +2,7 @@
 
 ## Overview
 
-The toolbar is a tab on the edge of the page that opens into a strip of panels, and a panel opens into a view of what it recorded for the last page. The toolbar draws inside a shadow root and sizes itself in pixels, so the page and the toolbar keep their styles apart.
+The toolbar is a tab on the edge of the page that opens into a strip of panels, and a panel opens into a view of what it recorded for the last page. The toolbar draws inside a shadow root and sizes itself in pixels, so the page and the toolbar keep their styles apart. The script the page loads is 2 KB, and it waits until 100 milliseconds after the load event before it requests the rest of the toolbar, so the page paints first and Lighthouse leaves the toolbar out of the first and largest contentful paint of the page.
 
 ![The strip beside the books page of the example project](assets/screenshot/02-panel-strip.png){ loading=lazy width=3840 height=2160 }
 

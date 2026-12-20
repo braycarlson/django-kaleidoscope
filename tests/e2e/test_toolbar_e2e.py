@@ -11,7 +11,7 @@ from tests.e2e.conftest import ToolbarPage
 from tests.toolbar import PANEL_IDS_DEFAULT, PANEL_IDS_ISOLATED
 
 if TYPE_CHECKING:
-    from playwright.sync_api import BrowserContext
+    from playwright.sync_api import BrowserContext, Response
 
     from tests.testapp.models import Author
 
@@ -21,6 +21,39 @@ pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures('transactional_db')]
 PANEL_IDS_RECORDING = tuple(panel for panel in PANEL_IDS_DEFAULT if panel not in PANEL_IDS_ISOLATED)
 PREFERENCES_SIDE = "JSON.parse(localStorage.getItem('kaleidoscope_preferences')).side"
 TAB_DRAG_PX = 150
+
+TOOLBAR_TIMING = """
+async function() {
+    const host = document.getElementById('ks-app');
+    const paints = await new Promise(function(resolve) {
+        const observer = new PerformanceObserver(function(list) {
+            observer.disconnect();
+            resolve(list.getEntries());
+        });
+
+        observer.observe({ buffered: true, type: 'largest-contentful-paint' });
+    });
+    const page_paints = paints.filter(function(entry) {
+        return entry.element !== null && !host.contains(entry.element);
+    });
+    const navigation = performance.getEntriesByType('navigation')[0];
+    const bundle = performance.getEntriesByType('resource').find(function(entry) {
+        return entry.name.endsWith('/__kaleidoscope__/static/kaleidoscope-toolbar.js');
+    });
+
+    return {
+        bundle: bundle.startTime,
+        load: navigation.loadEventEnd,
+        paint: page_paints[page_paints.length - 1].startTime,
+    };
+}
+"""
+
+
+def _is_sql_formatter(response: Response) -> bool:
+    assert response.url.startswith('http://')
+
+    return response.url.endswith('/__kaleidoscope__/static/kaleidoscope-sql-formatter.js')
 
 
 def test_the_toolbar_mounts_inside_an_open_shadow_root(toolbar: ToolbarPage) -> None:
@@ -32,6 +65,34 @@ def test_the_toolbar_mounts_inside_an_open_shadow_root(toolbar: ToolbarPage) -> 
 
     assert host_shadow is True
     expect(toolbar.page.locator('body > p')).to_have_text('plain')
+
+
+def test_the_toolbar_requests_its_bundle_after_the_page_loads_and_paints(
+    toolbar: ToolbarPage,
+) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
+    toolbar.open('/plain/')
+
+    timing = toolbar.page.evaluate(TOOLBAR_TIMING)
+
+    assert timing['bundle'] > timing['load']
+    assert timing['bundle'] > timing['paint']
+
+
+def test_a_nonce_policy_loads_every_script_and_stylesheet_of_the_toolbar(
+    toolbar: ToolbarPage,
+) -> None:
+    assert isinstance(toolbar, ToolbarPage)
+
+    toolbar.open('/csp/')
+    toolbar.strip_open()
+
+    with toolbar.page.expect_response(_is_sql_formatter) as formatter:
+        toolbar.panel_open('queries')
+
+    assert formatter.value.ok
+    expect(toolbar.page.locator('[data-ks="strip"]')).to_have_css('display', 'flex')
 
 
 def test_the_collapsed_toolbar_leaves_the_page_clickable(toolbar: ToolbarPage) -> None:

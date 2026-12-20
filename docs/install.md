@@ -28,7 +28,7 @@ kaleidoscope is one Python package with its interface inside it, and it needs Py
 
 4. Start the development server with `DEBUG` on and open any page. The tab on the right edge of the page opens the strip.
 
-The middleware answers each request under `/__kaleidoscope__/` itself and serves its own script and stylesheet, so the toolbar needs no static file setup. The app registers the [system checks](checks.md) and creates the launch token in the process that starts the development server, which lets the open strip and panel survive the reload that follows a code change. The middleware runs without the app, but it then has no checks, and the strip closes after each reload.
+The middleware answers each request under `/__kaleidoscope__/` itself and serves its own scripts and stylesheet, so the toolbar needs no static file setup. The app registers the [system checks](checks.md) and creates the launch token in the process that starts the development server, which lets the open strip and panel survive the reload that follows a code change. The middleware runs without the app, but it then has no checks, and the strip closes after each reload.
 
 ## Where The Middleware Goes
 
@@ -69,9 +69,9 @@ An AJAX request never gets the toolbar, so an HTML fragment that htmx fetches st
 
 ## A Content Security Policy
 
-The toolbar loads one module script, one stylesheet, and one script chunk for the SQL formatter from `/__kaleidoscope__/static/`, and it fetches its data from the same origin. A policy that allows `'self'` for scripts, styles, and connections loads it with no change.
+The page loads one module script from `/__kaleidoscope__/static/`, and that script loads the rest of the toolbar from the same directory: a script chunk for the toolbar, a stylesheet, and a script chunk for the SQL formatter. The toolbar fetches its data from the same origin. A policy that allows `'self'` for scripts, styles, and connections loads it with no change.
 
-A policy built on nonces works as well. The middleware reads the nonce from `request._csp_nonce`, where the `ContentSecurityPolicyMiddleware` of Django 6 keeps it, or from `request.csp_nonce`, and it puts the nonce on the toolbar script, which passes it to its stylesheet and to the chunk it imports. That middleware generates the nonce only for a page that uses it, such as through `{{ csp_nonce }}`, and kaleidoscope never asks for one, because a nonce in a policy turns off its `'unsafe-inline'`. A page that uses no nonce loads the toolbar only under a policy that allows it some other way, such as `'self'`.
+A policy built on nonces works as well. The middleware reads the nonce from `request._csp_nonce`, where the `ContentSecurityPolicyMiddleware` of Django 6 keeps it, or from `request.csp_nonce`, and it puts the nonce on the toolbar script, which passes it to its stylesheet and to the chunks it imports. That middleware generates the nonce only for a page that uses it, such as through `{{ csp_nonce }}`, and kaleidoscope never asks for one, because a nonce in a policy turns off its `'unsafe-inline'`. A page that uses no nonce loads the toolbar only under a policy that allows it some other way, such as `'self'`.
 
 The Profiling panel shows its report in an iframe of the site, so a policy whose `frame-src`, or `default-src` in its place, leaves out `'self'` hides the report in the panel, and *Open in New Tab* still shows it. The report carries a policy of its own, which allows the inline scripts and styles of its renderer and its fonts from Google Fonts and nothing else, and the `ContentSecurityPolicyMiddleware` of Django 6 leaves that policy in place.
 

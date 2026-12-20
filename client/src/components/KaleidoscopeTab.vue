@@ -22,7 +22,7 @@ const { tab_top, dragging, on_mousedown, on_touchstart } = use_drag(function() {
         data-ks="tab"
         role="button"
         tabindex="0"
-        aria-label="Open Kaleidoscope"
+        aria-label="dk, open Kaleidoscope"
         class="fixed z-1000000 bg-ks-ground border border-ks-line shadow-ks-tab px-4 py-5 select-none flex flex-col items-center gap-1"
         :class="[
             dragging ? 'cursor-grabbing opacity-80' : 'cursor-grab opacity-75 hover:opacity-100',

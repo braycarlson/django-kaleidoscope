@@ -18,6 +18,7 @@ FRONTEND_MARKERS = ('client/', 'node_modules')
 SHIPPED_ASSETS = frozenset({
     'django_kaleidoscope/py.typed',
     'django_kaleidoscope/static/kaleidoscope/kaleidoscope-sql-formatter.js',
+    'django_kaleidoscope/static/kaleidoscope/kaleidoscope-toolbar.js',
     'django_kaleidoscope/static/kaleidoscope/kaleidoscope.css',
     'django_kaleidoscope/static/kaleidoscope/kaleidoscope.js',
     'django_kaleidoscope/templates/kaleidoscope/shell.html',

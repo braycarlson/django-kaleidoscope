@@ -595,7 +595,7 @@ def test_the_shell_loads_its_script_below_the_script_name_of_the_request(
     request = request_factory.get('/', SCRIPT_NAME=script_name_wsgi)
     response = HttpResponse(DOCUMENT)
     content = _injector_default().process(request, response, _context_build()).content.decode()
-    match = re.search(r'<script type="module" async src="([^"]*)">', content)
+    match = re.search(r'<script type="module" async fetchpriority="low" src="([^"]*)">', content)
     expected = script_name.rstrip('/') + '/__kaleidoscope__/static/kaleidoscope.js'
 
     assert match is not None

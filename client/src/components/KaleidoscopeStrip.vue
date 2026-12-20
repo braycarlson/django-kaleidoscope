@@ -205,6 +205,7 @@ function on_drag_end() {
 
                 <button
                     :data-ks-panel="panel.id"
+                    :aria-disabled="!is_enabled(panel.id)"
                     class="flex flex-col gap-0.5 flex-1 py-2.5 text-left text-sm"
                     :class="[
                         is_mobile ? 'pl-3 sm:pl-0' : '',
